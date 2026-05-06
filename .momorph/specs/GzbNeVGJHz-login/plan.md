@@ -30,6 +30,50 @@ Internationalization is added via `next-intl` (`vi` default + `en`), with the lo
 
 ---
 
+## Spec Coverage Trace
+
+Every requirement in `spec.md` maps to a phase or file in this plan. Use this table to verify nothing is silently dropped.
+
+| Spec item                                          | Plan coverage                                                                                                                    |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **US1** (Sign in with Google, P1)                  | Phase 2 (full vertical slice)                                                                                                    |
+| **US2** (Authenticated-redirect guard, P1)         | Phase 1 (middleware scaffold) + Phase 3 (`/login` branch)                                                                         |
+| **US3** (Switch interface language, P2)            | Phase 1 (i18n foundation: config, cookie, bundles) + Phase 4 (LanguageSwitcher component + en bundle)                             |
+| FR-001 (server-side guard)                         | `middleware.ts` (Phase 2 step 2)                                                                                                 |
+| FR-002 (Google OAuth only)                         | `login-button.tsx` (Phase 2 step 4) — no email/password form rendered                                                            |
+| FR-003 (button initiates OAuth)                    | `login-button.tsx` (Phase 2 step 4)                                                                                              |
+| FR-004 (disable + spinner during OAuth)            | `login-button.tsx` state machine (Phase 2 step 4)                                                                                |
+| FR-005 (server-validated session + redirect)       | `app/auth/callback/route.ts` (Phase 2 step 6)                                                                                    |
+| FR-006 (stay on `/login` on error)                 | `route.ts` redirect to `/login?error=*` + page.tsx error region (Phase 2 steps 6, 8)                                              |
+| FR-007 (silent cancel)                             | `route.ts` handles `?error=access_denied` with no error UI (Phase 2 step 6)                                                      |
+| FR-008 (default `vi` / display `VN` + flag/chevron) | `LOCALE_META` in `lib/i18n/config.ts`, `LanguageSwitcher` rendering (Phase 1 step 6, Phase 4)                                    |
+| FR-009 (mouse + keyboard dropdown nav)             | `language-switcher.tsx` keyboard model (Phase 4)                                                                                 |
+| FR-010 (immediate re-render, no full reload)       | Server Action `setLocaleAction` calls `revalidatePath('/', 'layout')`, which re-renders the Server Component tree with the new locale (Phase 4 step 3) |
+| FR-011 (persist locale + fallback to `vi`)         | `lib/i18n/server-cookie.ts` Zod-parsed cookie read; `lib/i18n/actions.ts` cookie write (Phase 1 step 6)                          |
+| FR-012 (footer fixed at viewport bottom)           | `login-footer.tsx` + page.tsx `mt-auto` flex layout (Phase 2 step 8)                                                              |
+| FR-013 (logo + footer non-interactive)             | Plain `<Image>` (no `<a>`); `<footer>` semantic — verified by Tab order test (Phase 2 step 7)                                     |
+| FR-014 (prevent duplicate OAuth)                   | LoginButton `disabled={status === 'loading'}` + state machine (Phase 2 step 4)                                                   |
+| TR-001 (FCP < 1.5s + Server Component)             | Server-Component-first architecture; verified Phase 5 step 2                                                                     |
+| TR-002 (server guard, Zod, no service-role in browser, PKCE) | Phase 1 step 5; `lib/validations/auth.ts` (Phase 1 step 9); Supabase Auth defaults                                       |
+| TR-003 (Supabase Google + RLS)                     | Phase 1 step 5 + RLS owned by `momorph.database`                                                                                 |
+| TR-004 (Tailwind only + CSS-var tokens)            | `app/globals.css` extension (Phase 0/1 ongoing)                                                                                  |
+| TR-005 (keyboard + ARIA + aria-live)               | LoginButton + LanguageSwitcher implementations (Phase 2, 4)                                                                      |
+| TR-006 (test-first)                                | Every Phase 2/3/4 step lists `**Test**` before `**Implement**`                                                                    |
+| Edge case: auth session expiry mid-render          | Middleware re-checks per request; OAuth treats post-expiry click as fresh login                                                  |
+| Edge case: concurrent rapid clicks                 | Test scenario in Integration Testing > Edge Cases + LoginButton `disabled` guard                                                  |
+| Edge case: popup blocked                           | Moot under full-page-redirect default (Q7); structural fallback documented if reverted                                            |
+| Edge case: network failure during callback         | Test scenario in Integration Testing > Error Handling                                                                            |
+| Edge case: page scroll, footer fixed               | FR-012 above (footer with `mt-auto` + page-level `min-h-full flex flex-col`)                                                      |
+| Edge case: unsupported persisted locale            | Zod parse fallback in `locale-cookie.ts` → `DEFAULT_LOCALE = 'vi'` (Phase 1 step 6)                                              |
+| Edge case: slow OAuth backend (30s)                | LoginButton 30s `setTimeout` → `error` (Architecture > State Management; Phase 2 step 4)                                          |
+| Edge case: click-outside language dropdown         | LanguageSwitcher pointerdown listener on `document` (Phase 4)                                                                    |
+| Edge case: locale code/label drift                 | `Locale` type narrows code; display label only via `LOCALE_META[code].label`                                                     |
+| SC-003 (FCP < 1.5s)                                | Phase 5 Lighthouse / Web Vitals verification                                                                                     |
+| SC-004 (locale switch < 200ms, persists)           | `next-intl` provider + cookie write — verified via Phase 4 unit test + Phase 5 E2E                                                |
+| SC-005 (zero WCAG AA violations)                   | `axe-playwright` assertions in Phase 5 E2E                                                                                       |
+
+---
+
 ## Constitution Compliance Check
 
 *GATE: Must pass before implementation can begin.*
@@ -55,12 +99,12 @@ Internationalization is added via `next-intl` (`vi` default + `en`), with the lo
 ### Frontend Approach
 
 - **Component structure**: Feature-based co-location under `app/(auth)/login/`. Shared primitives (`Button`, `Listbox`, `Spinner`) extracted into `components/ui/` only when the second consumer arrives.
-- **Server-Component-first**: `app/(auth)/login/page.tsx` is a Server Component. It calls `getActiveLocale()` and renders the marketing copy via `getTranslations()`. Two minimal `'use client'` children (`LoginButton`, `LanguageSwitcher`) handle interactivity.
+- **Server-Component-first**: `app/(auth)/login/page.tsx` is a Server Component. It calls `next-intl`'s `getLocale()` / `getTranslations()` to render the hero copy, button label, and footer copyright. The page renders four logical regions in DOM order: **Header** (logo image + `<LanguageSwitcher />` client island), **Hero** (key visual image + B.2 copy text), **`<LoginButton />`** client island, and **Footer** (`Sun* © 2025` copy via `next-intl`). A page-level `aria-live="polite"` region sits near the LoginButton to announce loading and OAuth errors surfaced by the callback handler (read from `?error` on the `/login` URL).
 - **Styling**: Tailwind v4 utilities + CSS variables in `app/globals.css` (`--color-brand-yellow`, `--color-brand-red`, etc., to be added during implementation by reading the Figma key visual via `query_section`). No inline styles.
 - **Data fetching**: None on the Login screen itself. Session check runs in middleware (`@supabase/ssr` + cookies); the post-login destination is responsible for any data hydration.
 - **State management**:
-  - `LoginButton` local state: `status: 'idle' | 'loading' | 'error'`, `errorMessage?: string`.
-  - `LanguageSwitcher` local state: `isOpen: boolean`. Active locale comes from `next-intl` and the cookie.
+  - `LoginButton` local state: `status: 'idle' | 'loading' | 'error'`, `errorMessage?: string`. On mount, the button receives focus (per spec a11y rule). On entering `loading`, a 30s `setTimeout` (Q9 default) transitions to `error` with a "took too long, please try again" message; the timer is cleared when the component unmounts (success case) or transitions back to `idle`.
+  - `LanguageSwitcher` local state: `isOpen: boolean`, `focusedIndex: number` (for ArrowDown/ArrowUp keyboard nav). Active locale comes from `next-intl` (server-rendered) and the `saa_locale` cookie.
   - No global client state store needed for v1.
 
 ### Backend Approach
@@ -98,13 +142,16 @@ Internationalization is added via `next-intl` (`vi` default + `en`), with the lo
 app/
 ├── (auth)/
 │   └── login/
-│       ├── page.tsx                 # Server Component: page shell + i18n strings + a11y region
-│       ├── login-button.tsx         # 'use client' — Google OAuth CTA + state machine
-│       └── language-switcher.tsx    # 'use client' — combobox + listbox dropdown
+│       ├── page.tsx                 # Server Component: renders Header (logo + LanguageSwitcher),
+│       │                            #   Hero (key visual + B.2 content text), LoginButton, Footer,
+│       │                            #   and a page-level aria-live region for OAuth errors
+│       ├── login-button.tsx         # 'use client' — Google OAuth CTA + state machine + focus-on-mount + 30s timeout
+│       ├── language-switcher.tsx    # 'use client' — combobox + listbox dropdown; calls setLocaleAction
+│       └── login-footer.tsx         # Server Component: Sun* © {year} copyright, non-interactive,
+│                                    #   positioned at the viewport bottom (FR-012)
 ├── auth/
 │   └── callback/
 │       └── route.ts                 # GET handler: exchanges code, applies domain check, redirects
-└── globals.css                       # Extend @theme with SAA brand tokens (during implementation)
 
 middleware.ts                          # Route guard: auth check, public allow-list, ?next= preservation
 
@@ -118,20 +165,21 @@ lib/
 │   ├── config.ts                    # ALLOWED_EMAIL_DOMAINS, POST_LOGIN_DEFAULT_PATH
 │   └── redirect.ts                  # safeNextPath(input) — same-origin allow-list
 ├── i18n/
-│   ├── config.ts                    # SUPPORTED_LOCALES, DEFAULT_LOCALE = 'vi'
-│   ├── locale-cookie.ts             # read/write the saa_locale cookie
-│   ├── request.ts                   # next-intl getRequestConfig
+│   ├── config.ts                    # SUPPORTED_LOCALES, DEFAULT_LOCALE = 'vi', LOCALE_META
+│   ├── server-cookie.ts             # SERVER-ONLY — getLocaleFromCookie() using cookies() from 'next/headers'
+│   ├── actions.ts                   # 'use server' — setLocaleAction(code: Locale): writes saa_locale cookie + revalidatePath('/')
+│   ├── request.ts                   # next-intl getRequestConfig — reads server-cookie
 │   └── messages/
 │       ├── vi.json                  # default
 │       └── en.json
 └── validations/
     └── auth.ts                      # loginCallbackSchema, nextParamSchema
 
-# Components (UI primitives extracted as needed)
-components/
-└── ui/
-    ├── button.tsx                   # primary button (extracted when second consumer arrives)
-    └── (listbox.tsx — created if a second listbox consumer is needed)
+# Components (UI primitives — DEFERRED until a second consumer exists; not created in v1)
+# components/
+# └── ui/
+#     ├── button.tsx     — DO NOT create yet; LoginButton is self-contained for now
+#     └── listbox.tsx    — DO NOT create yet; LanguageSwitcher is self-contained for now
 
 # Types
 types/
@@ -165,7 +213,7 @@ tests/e2e/
 
 | File              | Changes                                                                      |
 | ----------------- | ---------------------------------------------------------------------------- |
-| `app/layout.tsx`  | Wrap children in `NextIntlClientProvider`; set `<html lang>` from active locale. Replace placeholder `metadata` with SAA-specific values. |
+| `app/layout.tsx`  | Make the function `async`; set `<html lang={await getLocale()}>` (import `getLocale` from `next-intl/server`). Wrap children in `NextIntlClientProvider` with `messages={await getMessages()}`. Replace placeholder `metadata` with SAA-specific values (or convert to `generateMetadata` for localized title/description). |
 | `app/globals.css` | Extend the `@theme inline` block with SAA brand tokens (colors, fonts) sourced from Figma at implementation time. |
 | `package.json`    | Add runtime + dev dependencies; add `test`, `test:e2e`, `typecheck` scripts. |
 | `tsconfig.json`   | No changes expected.                                                         |
@@ -194,40 +242,46 @@ tests/e2e/
 
 ### Phase 0: Asset Preparation (greenfield onboarding)
 
-- Use MCP tools (`list_media_nodes`, `get_media_files`) to download:
+- Use MCP tools (`list_media_nodes`, `get_media_files`) to download from Figma:
   - SAA logo (A.1)
-  - Google icon (inside B.3)
+  - Google icon (inside B.3 — `MM_MEDIA_Google` node `I662:14426;186:1766`)
   - "Root Further" hero logo (B.1)
   - Key visual artwork (C / B.1 background)
-  - Vietnam flag icon (A.2)
-  - England/UK flag icon (for `en`)
-- Place under `public/assets/login/{logos,images,icons}/` per the frontend guideline (kebab-case).
-- Optimize raster assets (WebP variant) and verify SVGs are clean.
+  - Vietnam flag icon (A.2 default state)
+- For locales beyond `vi` whose flags are NOT in the Figma frame (the design only renders the active flag), source from a public flag set (e.g., `flag-icons` package or hand-pick from Wikipedia/CC-BY) and commit as static SVGs:
+  - `flag-en.svg` (UK or US — confirm with product, default UK to match `en` = "English (UK)")
+- Place all assets under `public/assets/login/{logos,images,icons}/` per the frontend guideline (kebab-case filenames).
+- Optimize raster assets (WebP variant alongside PNG/JPG) and verify SVGs are minified / cleaned of editor metadata.
 
 ### Phase 1: Project Foundation (the project's first feature establishes shared infrastructure)
 
 1. Add the runtime + dev dependencies (`npm install …`).
-2. Configure `vitest.config.ts` (jsdom, RTL setup, path alias).
-3. Configure `playwright.config.ts` (base URL, projects, axe setup).
+2. Configure `vitest.config.ts` (jsdom, RTL setup, path alias `@/*` → repo root).
+3. Configure `playwright.config.ts` (base URL, projects: chromium / mobile-chrome, axe setup).
 4. Add npm scripts: `test`, `test:watch`, `test:e2e`, `typecheck`, `format`.
-5. Create `lib/supabase/{server,client,middleware}.ts` per `@supabase/ssr` Next.js App Router recipe; add envs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only).
-6. Create `lib/i18n/*` (config, request, locale-cookie, message bundles for `vi` + `en`).
-7. Wrap `app/layout.tsx` in `NextIntlClientProvider`; set `<html lang>` dynamically.
-8. Add a placeholder `types/database.types.ts` (until the first migration generates real types).
-9. Add `lib/auth/{config,redirect}.ts` and `lib/validations/auth.ts`.
+5. Create `lib/supabase/{server,client,middleware}.ts` per `@supabase/ssr` Next.js App Router recipe; add envs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server-only), `NEXT_PUBLIC_SITE_URL` (e.g., `http://localhost:3000` in dev) — used as the `redirectTo` origin for OAuth, and `ALLOWED_EMAIL_DOMAINS` (comma-separated, default `sun-asterisk.com`). Commit a `.env.example` enumerating these (with safe placeholder values), and add `.env*.local` to `.gitignore` if not already present.
+6. Create `lib/i18n/*`:
+   - `config.ts` — typed `Locale = 'vi' | 'en'`, `DEFAULT_LOCALE = 'vi'`, `LOCALE_META: Record<Locale, { label: string; flagAsset: string }>`.
+   - `server-cookie.ts` — **server-only** module (use the `import 'server-only'` directive at the top to fail loudly if pulled into a client bundle); exports `getLocaleFromCookie(): Locale` using `cookies()` from `next/headers`, with a Zod parse that falls back to `DEFAULT_LOCALE` on unsupported values.
+   - `actions.ts` — `'use server'` directive; exports `setLocaleAction(code: Locale)` which Zod-validates the input, writes the `saa_locale` cookie via `cookies().set('saa_locale', code, { maxAge: 60*60*24*365, sameSite: 'lax', path: '/' })`, then calls `revalidatePath('/', 'layout')`. The Client Component `LanguageSwitcher` imports and calls this action — never writes `document.cookie` directly.
+   - `request.ts` — `next-intl` `getRequestConfig` that calls `getLocaleFromCookie()` and dynamically `import()`s the matching messages bundle.
+   - Message bundles `messages/vi.json` and `messages/en.json` — **single bundle per locale, app-wide** (not per-feature); namespaced under `login.*`, `errors.*`, `footer.*` for organization.
+7. Wire `next-intl` into `next.config.ts` via `createNextIntlPlugin('./lib/i18n/request.ts')(nextConfig)`, then in `app/layout.tsx` set `<html lang={await getLocale()}>` (using `getLocale` from `next-intl/server`) and wrap children in `NextIntlClientProvider`.
+8. Add a placeholder `types/database.types.ts` (an empty `Database` type alias). After `momorph.database` lands the first migration, run the Supabase types generator (`npx supabase gen types typescript --project-id ... > types/database.types.ts`) and replace this placeholder in the same PR (per constitution §II "Generated Supabase types MUST be committed and kept up-to-date").
+9. Add `lib/auth/{config,redirect}.ts` and `lib/validations/auth.ts`. `config.ts` reads `ALLOWED_EMAIL_DOMAINS` (comma-separated env, default `sun-asterisk.com`) and `POST_LOGIN_DEFAULT_PATH` (default `/`).
 
 ### Phase 2: User Story 1 (P1) — Sign in with Google
 
 Vertical slice — write tests first, then implement:
 
-1. **Test**: `middleware.test.ts` — public-route allow-list, redirect-when-unauthenticated, `?next=` preservation.
-2. **Implement**: `middleware.ts`.
-3. **Test**: `login-button.test.tsx` — state machine across idle / loading / error / silent-cancel.
-4. **Implement**: `app/(auth)/login/login-button.tsx` — calls `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: '/auth/callback', queryParams: { hd: 'sun-asterisk.com' } } })`, manages local state, surfaces errors via the `aria-live` region.
-5. **Test**: `route.test.ts` — `/auth/callback` success, missing code, exchange error, domain rejection, `?next=` preservation, open-redirect rejection.
-6. **Implement**: `app/auth/callback/route.ts`.
-7. **Test**: `page.test.tsx` — Server Component renders default `vi` strings, redirects-when-authed.
-8. **Implement**: `app/(auth)/login/page.tsx` — page shell with hero, copy from `next-intl`, the two client islands, and an `aria-live` error region.
+1. **Test**: `middleware.test.ts` — public-route allow-list (`/login`, `/auth/callback`, `/_next/*`, static assets), redirect-when-unauthenticated (FR-001), `?next=` preservation including the open-redirect rejection cases.
+2. **Implement**: `middleware.ts` — uses `lib/supabase/middleware.ts` to refresh the session, then applies the route-guard truth table.
+3. **Test**: `login-button.test.tsx` — state machine across idle → loading → error / loading → success / loading → silent-cancel; **focus-on-mount**; **30s timeout transitions to error**; rapid-click prevention (FR-014).
+4. **Implement**: `app/(auth)/login/login-button.tsx` — calls `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: \`${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(safeNext)}\`, queryParams: { hd: 'sun-asterisk.com', prompt: 'select_account' } } })`, then `window.location.assign(data.url)` (full-page redirect; see Q7 deviation note); manages local state per Architecture > State Management above. The current path's `?next=` (validated client-side via the same `safeNextPath` helper, never trusting raw URL state) is read from `useSearchParams()`.
+5. **Test**: `route.test.ts` — `/auth/callback` happy path, missing `?code`, `?error=access_denied` (silent return), `?error=*` other (error UI), exchange failure (5xx), domain rejection (403 via post-exchange `signOut()`), `?next=` preservation, open-redirect attempts (`https://*`, `//evil`, `\\evil`, `javascript:`, `data:`).
+6. **Implement**: `app/auth/callback/route.ts` — Zod-parses query params, calls `supabase.auth.exchangeCodeForSession(code)`, performs the email-domain check, then issues a `NextResponse.redirect(...)` to the resolved `next` (or `POST_LOGIN_DEFAULT_PATH`).
+7. **Test**: `page.test.tsx` — Server Component renders all four regions (Header / Hero / LoginButton / Footer), default `vi` strings, presence of the `aria-live` error region, surfaces `?error=*` from the URL, redirects authenticated visits.
+8. **Implement**: `app/(auth)/login/page.tsx` and `app/(auth)/login/login-footer.tsx` — render Header (logo `<Image>` + `<LanguageSwitcher />`), Hero (`<Image>` for key visual + B.2 text via `t('hero.line1')`, `t('hero.line2')`), `<LoginButton />`, Footer (`Sun* © {year}` via `t('footer.copyright', { year })`), and a page-level `aria-live` region. Footer is positioned at the viewport bottom (FR-012, edge case 6) — Tailwind: `<footer class="mt-auto …">` inside the page's flex column shell, leveraging the `min-h-full flex flex-col` already present on `<body>` in `app/layout.tsx`. Because `<LoginButton />` calls `useSearchParams()` (to read `?error=*` and `?next=*`), wrap it in a `<Suspense fallback={<LoginButtonSkeleton />}>` boundary in `page.tsx` so the route can still pre-render statically without opting fully into dynamic rendering.
 
 ### Phase 3: User Story 2 (P1) — Authenticated-redirect guard
 
@@ -238,10 +292,12 @@ Largely covered by Phase 2 (the middleware truth table). Additional work:
 
 ### Phase 4: User Story 3 (P2) — Language switcher
 
-1. **Test**: `language-switcher.test.tsx` — combobox keyboard interactions (Enter/Space, Arrow/Home/End, Esc), click-outside-to-close, persistence to `saa_locale` cookie.
-2. **Implement**: `app/(auth)/login/language-switcher.tsx`. Optionally extract a `Listbox` primitive into `components/ui/` if a second consumer is on the immediate roadmap.
-3. **Test**: page render at `?locale=en` (or with the cookie set) — verify hero copy switches.
-4. **Implement**: extend `lib/i18n/messages/en.json`.
+1. **Test**: `language-switcher.test.tsx` — combobox keyboard interactions (Enter/Space, Arrow/Home/End, Esc), click-outside-to-close, persistence (mocks `setLocaleAction` and asserts it's called with the correct `Locale`).
+2. **Test**: `actions.test.ts` — `setLocaleAction('en')` writes the `saa_locale` cookie with the expected attributes; rejects unsupported codes via Zod.
+3. **Implement**: `lib/i18n/actions.ts` (`'use server'` Server Action `setLocaleAction(code: Locale)`).
+4. **Implement**: `app/(auth)/login/language-switcher.tsx`. The Client Component never writes `document.cookie` — it imports `setLocaleAction` from `@/lib/i18n/actions` and calls it (`startTransition(() => setLocaleAction(code))`). Optionally extract a `Listbox` primitive into `components/ui/` if a second consumer is on the immediate roadmap.
+5. **Test**: page render with `saa_locale=en` cookie — verify hero copy + button label + footer copyright switch to English.
+6. **Implement**: extend `lib/i18n/messages/en.json` with `login.*`, `errors.*`, `footer.*` namespaces.
 
 ### Phase 5: Polish
 
@@ -330,7 +386,7 @@ Largely covered by Phase 2 (the middleware truth table). Additional work:
 
 - **Test framework**: Vitest (unit/integration), Playwright (E2E).
 - **Supporting tools**: `@testing-library/react`, `@testing-library/user-event`, `jsdom`, `axe-playwright`.
-- **CI integration**: GitHub Actions (or whatever CI emerges) — `npm run typecheck && npm run lint && npm test && npm run test:e2e` on every PR.
+- **CI integration**: **CI pipeline configuration is OUT OF SCOPE for this feature.** This plan ships a working set of npm scripts (`typecheck`, `lint`, `test`, `test:e2e`) that any CI provider (GitHub Actions, GitLab CI, etc.) can wire into. A separate `chore: add CI pipeline` PR is recommended after the Login feature merges. Until CI exists, the constitution's pre-merge checklist is enforced by reviewers running these scripts locally.
 
 ### Coverage Goals
 
@@ -387,7 +443,7 @@ The plan applies these working defaults so that planning is not blocked. Confirm
 | Q4    | Supported locales at launch                       | `vi` (default), `en`                                                                                     | Low — add another bundle in `lib/i18n/messages/`.                                                          |
 | Q5    | i18n strategy for error messages                  | Same `next-intl` bundles, `errors.*` namespace                                                            | Low.                                                                                                       |
 | Q6    | Locale persistence storage                        | Cookie (`saa_locale`), 1-year expiry, `SameSite=Lax`                                                     | Low — `localStorage` would lose SSR-correct first paint; flag if changed.                                  |
-| Q7    | OAuth UX                                          | Full-page redirect (Supabase Auth default)                                                               | Low.                                                                                                       |
+| Q7    | OAuth UX                                          | **Full-page redirect** (Supabase Auth default). **Deviates from spec** US1 acceptance scenario 2 wording ("new tab or popup"). Recommended deviation rationale: Supabase's `signInWithOAuth` returns a URL the caller redirects to; popup flows require custom orchestration and have well-documented popup-blocker UX issues. | Low — switching to a popup-orchestrated flow would require a custom `lib/auth/popup.ts` helper and updates to the LoginButton state machine; spec edge case "Browser blocks popups → fall back to full-page" becomes structurally trivial under full-page-first. |
 | Q8    | Routing from `/auth/callback`                     | Always lands on `?next=` if safe, else `/`; the destination page does its own data hydration              | Low.                                                                                                       |
 | Q9    | OAuth loading client-side timeout                 | 30 seconds                                                                                               | Trivial.                                                                                                   |
 | Q10   | Deep-link preservation via `?next=`               | Yes; same-origin allow-list (`safeNextPath`) — must start with `/`, no `//`, no scheme, no protocol-relative | Low — switch off by ignoring `?next=` if rejected.                                                          |
