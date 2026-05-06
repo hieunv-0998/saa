@@ -1,4 +1,7 @@
 import Image from 'next/image';
+import { redirect } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import { POST_LOGIN_DEFAULT_PATH } from '@/lib/auth/config';
 import { LoginHeader } from './login-header';
 import { LoginHero } from './login-hero';
 import { LoginFooter } from './login-footer';
@@ -9,13 +12,24 @@ import { LoginFooter } from './login-footer';
 //   2. Rectangle 57       horizontal gradient (dark left fade)
 //   3. Cover              vertical bottom gradient (dark bottom fade)
 //   4. Header / Hero / Footer (foreground content, all z-10)
-//
-// The wrapper has NO background color — body's bg from globals.css
-// provides the solid dark fallback BEHIND the absolute background layer.
-export default function LoginPage() {
+export default async function LoginPage() {
+  // Defensive auth check — middleware also handles this. If Supabase is
+  // unreachable (placeholder env in dev), treat as unauthenticated so the
+  // public Login UI still renders.
+  let authedUser: { id: string } | null = null;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    authedUser = data.user;
+  } catch {
+    // Supabase unreachable; render public UI.
+  }
+  if (authedUser) {
+    redirect(POST_LOGIN_DEFAULT_PATH);
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col">
-      {/* Background layers (default z-0, behind content) */}
       <div aria-hidden="true" className="absolute inset-0 z-0 overflow-hidden">
         <Image
           src="/assets/login/images/key-visual.png"

@@ -1,8 +1,13 @@
+import { useTranslations } from 'next-intl';
+
 // Footer (Figma node 662:14447 mms_D_Footer)
 // - 1440 wide, py-10 px-[90px], border-top 1px var(--color-divider)
 // - flex space-between items-center; single child centered
 // - Text: Montserrat Alternates 16/24 700, white
 export function LoginFooter() {
+  const tFooter = useTranslations('footer');
+  const year = new Date().getFullYear();
+
   return (
     <footer
       className="
@@ -20,7 +25,7 @@ export function LoginFooter() {
           text-center
         "
       >
-        Bản quyền thuộc về Sun* © 2025
+        {tFooter('copyright', { year })}
       </p>
     </footer>
   );
