@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* SAA brand tokens (gold-on-dark theme) */
+  --color-bg: #00101a;
+  --color-divider: #2e3940;
+  --color-error: #b3261e;
+
+  --color-primary: #ffea9e;
+  --color-primary-hover: #fff8e1;
+  --color-primary-fg: #00101a;
+
+  --color-text-on-dark: #ffffff;
+  --color-button-secondary-hover: rgba(255, 234, 158, 0.40);
+  --color-header-bg: rgba(11, 15, 18, 0.80);
+
+  /* Surface gradients (top of background image) */
+  --gradient-cover-horizontal: linear-gradient(
+    90deg,
+    #00101a 0%,
+    #00101a 25.41%,
+    rgba(0, 16, 26, 0) 100%
+  );
+  --gradient-cover-vertical-bottom: linear-gradient(
+    0deg,
+    #00101a 22.48%,
+    rgba(0, 19, 32, 0) 51.74%
+  );
+
+  --shadow-button-hover: 0 4px 12px rgba(255, 234, 158, 0.25);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-bg: var(--color-bg);
+  --color-divider: var(--color-divider);
+  --color-error: var(--color-error);
+  --color-primary: var(--color-primary);
+  --color-primary-hover: var(--color-primary-hover);
+  --color-primary-fg: var(--color-primary-fg);
+  --color-text-on-dark: var(--color-text-on-dark);
+  --color-header-bg: var(--color-header-bg);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-montserrat);
+  --font-montserrat: var(--font-montserrat);
+  --font-montserrat-alt: var(--font-montserrat-alt);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text-on-dark);
+  font-family: var(--font-montserrat), Arial, Helvetica, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
