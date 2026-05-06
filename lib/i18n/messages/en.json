@@ -1,0 +1,29 @@
+{
+  "login": {
+    "hero": {
+      "line1": "Start your journey with SAA 2025.",
+      "line2": "Sign in to explore!"
+    },
+    "button": {
+      "label": "LOGIN With Google",
+      "loading": "Signing in…"
+    },
+    "logo_alt": "Sun Annual Awards 2025",
+    "language": {
+      "label": "Language",
+      "current": "Current language: {locale}"
+    }
+  },
+  "errors": {
+    "access_denied": "",
+    "invalid_oauth": "Invalid sign-in response. Please try again.",
+    "domain_not_allowed": "Your account is not allowed to sign in.",
+    "server_error": "Something went wrong. Please try again.",
+    "network_error": "Connection problem. Please check your network.",
+    "unknown_error": "Something went wrong. Please try again.",
+    "timeout": "Sign-in took too long. Please try again."
+  },
+  "footer": {
+    "copyright": "Copyright © Sun* {year}"
+  }
+}

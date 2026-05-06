@@ -1,0 +1,29 @@
+{
+  "login": {
+    "hero": {
+      "line1": "Bắt đầu hành trình của bạn cùng SAA 2025.",
+      "line2": "Đăng nhập để khám phá!"
+    },
+    "button": {
+      "label": "LOGIN With Google",
+      "loading": "Đang đăng nhập…"
+    },
+    "logo_alt": "Sun Annual Awards 2025",
+    "language": {
+      "label": "Ngôn ngữ",
+      "current": "Ngôn ngữ hiện tại: {locale}"
+    }
+  },
+  "errors": {
+    "access_denied": "",
+    "invalid_oauth": "Phản hồi đăng nhập không hợp lệ. Vui lòng thử lại.",
+    "domain_not_allowed": "Tài khoản của bạn không được phép đăng nhập.",
+    "server_error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "network_error": "Lỗi kết nối. Vui lòng kiểm tra mạng.",
+    "unknown_error": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "timeout": "Quá thời gian chờ. Vui lòng thử lại."
+  },
+  "footer": {
+    "copyright": "Bản quyền thuộc về Sun* © {year}"
+  }
+}
