@@ -5,7 +5,7 @@
 - **Figma File Key**: 9ypp4enmFmdK3YAFJLIu6C
 - **Figma URL**: https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C
 - **Created**: 2026-05-06
-- **Last Updated**: 2026-05-06
+- **Last Updated**: 2026-05-07
 
 ---
 
@@ -13,9 +13,9 @@
 
 | Metric | Count |
 |--------|-------|
-| Total Screens | 1 (in scope so far) |
-| Discovered | 1 |
-| Remaining | TBD |
+| Total Screens | 2 (in scope so far) |
+| Discovered | 2 |
+| Remaining | TBD (Awards Information, Sun* Kudos, Profile, Notifications, Tiêu chuẩn chung, Admin Dashboard) |
 | Completion | In progress |
 
 ---
@@ -24,7 +24,8 @@
 
 | # | Screen Name | Frame ID | Figma Link | Status | Detail File | Predicted APIs | Navigations To |
 |---|-------------|----------|------------|--------|-------------|----------------|----------------|
-| 1 | Login | GzbNeVGJHz | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=662-14387 | discovered | screen_specs/login.md | `GET /auth/google`, `GET /auth/google/callback`, `GET /users/me` | Dashboard / Home (post-login), Google OAuth (external) |
+| 1 | Login | GzbNeVGJHz | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=662-14387 | discovered | screen_specs/login.md | `GET /auth/google`, `GET /auth/google/callback`, `GET /users/me` | Homepage SAA (post-login), Google OAuth (external) |
+| 2 | Homepage SAA | i87tDx10uM | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2167-9026 | discovered | screen_specs/homepage-saa.md | `GET /users/me`, `GET /event/config`, `GET /awards`, `GET /kudos/promo`, `GET /notifications/unread-count`, `GET /notifications`, `POST /auth/logout` | Awards Information, Sun* Kudos, Notification panel, Dropdown-profile, Tiêu chuẩn chung, Login (on sign-out) |
 
 ---
 
@@ -41,12 +42,31 @@ flowchart TD
     end
 
     subgraph Main["Main Application"]
-        Home[Home / Dashboard - TBD]
+        Home[Homepage SAA]
+        Awards[Awards Information - TBD]
+        Kudos[Sun* Kudos - TBD]
+        Standards[Tiêu chuẩn chung - TBD]
+        Profile[Dropdown-profile - TBD]
+        Notif[Notification panel - TBD]
+        Admin[Admin Dashboard - TBD]
     end
 
     Login -->|Click 'LOGIN With Google'| Google
     Google -->|OAuth callback success| Home
     Login -.->|Language switch| Login
+
+    Home -->|Header / Footer 'Awards Information'| Awards
+    Home -->|Hero 'ABOUT AWARDS'| Awards
+    Home -->|Click any award card| Awards
+    Home -->|Header / Footer 'Sun* Kudos'| Kudos
+    Home -->|Hero 'ABOUT KUDOS'| Kudos
+    Home -->|Kudos block 'Chi tiết'| Kudos
+    Home -->|Footer 'Tiêu chuẩn chung'| Standards
+    Home -->|Click avatar| Profile
+    Profile -->|Sign out| Login
+    Profile -.->|Admin Dashboard (admin only)| Admin
+    Home -->|Click bell| Notif
+    Home -.->|Language switch / 'About SAA 2025'| Home
 ```
 
 ---
@@ -58,6 +78,13 @@ flowchart TD
 |--------|---------|--------------|
 | Login | Single sign-on via Google for SAA 2025 | App launch, unauthenticated route guard, logout redirect |
 
+### Group: Authenticated
+| Screen | Purpose | Entry Points |
+|--------|---------|--------------|
+| Homepage SAA | Post-login landing; surfaces gala countdown, award categories, Sun* Kudos promo, and global navigation | OAuth callback, header/footer logo, "About SAA 2025" nav, direct `/` URL |
+
+> Homepage SAA is reachable as a public surface as well — auth-only affordances (notifications, account menu, admin entry) are hidden when the visitor is unauthenticated.
+
 ---
 
 ## API Endpoints Summary
@@ -66,7 +93,14 @@ flowchart TD
 |----------|--------|---------------|---------|
 | /auth/google | GET | Login | Initiate Google OAuth flow (redirect to Google) |
 | /auth/google/callback | GET | Login | Handle OAuth callback, exchange code for session/JWT |
-| /users/me | GET | Login (post-auth), others (TBD) | Fetch authenticated user profile |
+| /auth/logout | POST | Homepage SAA (account menu) | Clear session/cookie |
+| /users/me | GET | Login (post-auth), Homepage SAA, others (TBD) | Fetch authenticated user profile + role |
+| /users/me/preferences | PATCH | Homepage SAA | Persist locale preference (optional) |
+| /event/config | GET | Homepage SAA | Provide gala start datetime, venue, live-stream link (countdown source) |
+| /awards | GET | Homepage SAA | List of award categories (id, name, slug, short description, thumbnail) |
+| /kudos/promo | GET | Homepage SAA (optional) | Promo block copy/image for Sun* Kudos section |
+| /notifications | GET | Homepage SAA (panel open) | Notification list |
+| /notifications/unread-count | GET | Homepage SAA | Drive bell badge |
 | /i18n/locales | GET (optional) | Login | Load language resources for the language switcher |
 
 ---
@@ -77,11 +111,16 @@ flowchart TD
 flowchart LR
     subgraph Client["Frontend"]
         Login[Login Screen]
+        Home[Homepage SAA]
     end
 
     subgraph API["Backend API"]
         AuthAPI[Auth Service]
         UserAPI[User Service]
+        EventAPI[Event Service]
+        AwardsAPI[Awards Service]
+        KudosAPI[Kudos Service]
+        NotifAPI[Notification Service]
     end
 
     subgraph IdP["Identity Provider"]
@@ -93,6 +132,14 @@ flowchart LR
     Google -->|code -> /auth/google/callback| AuthAPI
     AuthAPI -->|Session / JWT| Login
     Login -->|GET /users/me| UserAPI
+
+    Home -->|GET /users/me| UserAPI
+    Home -->|GET /event/config| EventAPI
+    Home -->|GET /awards| AwardsAPI
+    Home -->|GET /kudos/promo| KudosAPI
+    Home -->|GET /notifications/unread-count| NotifAPI
+    Home -->|GET /notifications| NotifAPI
+    Home -->|POST /auth/logout| AuthAPI
 ```
 
 ---
@@ -100,21 +147,29 @@ flowchart LR
 ## Technical Notes
 
 ### Authentication Flow
-- Google OAuth 2.0 single sign-on (no email/password form on this screen)
+- Google OAuth 2.0 single sign-on (no email/password form on Login)
 - Session or JWT issued by backend after callback
 - Token storage strategy TBD (httpOnly cookie recommended)
+- Sign-out clears session and redirects to Login
 
 ### Internationalization
 - Language switcher present in header (default appears to be Vietnamese based on copy)
-- Supported locales TBD (at least Vietnamese; English likely)
+- Supported locales: at least Vietnamese (`vi`) and English (`en`) per Homepage spec
 
 ### State Management
 - Global auth store TBD (Zustand / Redux / Context)
-- Language preference persisted (localStorage / cookie)
+- Language preference persisted (localStorage / cookie / `/users/me/preferences`)
+- Notification unread count cached in store, refreshed on bell open
 
 ### Routing
 - `/login` is a public route
-- All other routes protected behind auth guard that redirects to `/login`
+- `/` (Homepage) is a public marketing surface; auth-only widgets gated at render
+- All other routes (Awards, Kudos, Profile, Admin, etc.) protected behind auth guard that redirects to `/login`
+- Hashtag deep links (`/awards#<slug>`) are required for award card navigation
+
+### Countdown Source
+- Gala start datetime is configurable (env var or `/event/config`) in ISO-8601 with timezone
+- Countdown ticks per minute; once target reached, all tiles freeze at `00` and "Coming soon" hides
 
 ---
 
@@ -123,12 +178,19 @@ flowchart LR
 | Date | Action | Screens | Notes |
 |------|--------|---------|-------|
 | 2026-05-06 | Initial discovery | Login | Google SSO only; Vietnamese copy; key visual + footer |
+| 2026-05-07 | Added Homepage SAA | Homepage SAA | Authenticated landing; hero + countdown + 6 award cards + Kudos promo + floating widget; primary fan-out to Awards Information and Sun* Kudos (both not yet in scope) |
 
 ---
 
 ## Next Steps
 
-- [ ] Discover remaining screens (post-login Home / Dashboard, etc.)
-- [ ] Confirm OAuth callback contract with backend team
-- [ ] Confirm supported locales for language switcher
-- [ ] Verify navigation target after successful login
+- [ ] Discover Awards Information screen (target of hero CTA, header/footer nav, all 6 award cards)
+- [ ] Discover Sun* Kudos screen (target of hero CTA, header/footer nav, Kudos block CTA)
+- [ ] Discover Dropdown-profile (linked frame `721:5223`) for Profile / Sign out / Admin Dashboard
+- [ ] Discover Notification panel/drawer
+- [ ] Discover Tiêu chuẩn chung page (footer-only link)
+- [ ] Confirm OAuth callback contract with backend team (cookie vs JWT)
+- [ ] Confirm supported locales for language switcher (vi, en confirmed; any others?)
+- [ ] Confirm event datetime source (env var vs `/event/config` API) and timezone handling
+- [ ] Confirm Homepage behavior for unauthenticated visitors (Login affordance vs hidden controls)
+- [ ] Confirm floating-widget action set (write Kudos / SAA rules / other)
