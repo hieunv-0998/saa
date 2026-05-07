@@ -19,7 +19,7 @@ export function LoginFooter() {
     >
       <p
         className="
-          font-[family-name:var(--font-montserrat-alt)]
+          font-montserrat-alt
           text-base leading-6 font-bold
           text-[var(--color-text-on-dark)]
           text-center

@@ -160,6 +160,9 @@ Test-first per constitution §III: every implementation task is preceded by its 
 
 **Purpose**: E2E coverage, performance, responsive verification, security pass, documentation. Some tasks depend on real Supabase/test-project access.
 
+- [x] T044a Fix footer font: `font-[family-name:var(--font-montserrat-alt)]` arbitrary syntax produced no CSS in Tailwind v4, so the footer copyright was silently falling back to Montserrat instead of rendering in Montserrat Alternates per design-style.md. Replaced with the `font-montserrat-alt` utility auto-generated from the `@theme` token. Audit confirmed all other text components (hero, button, language switcher, listbox options) correctly inherit the body's Montserrat default. | `app/(auth)/login/login-footer.tsx`
+
+
 - [ ] T045 [P] E2E test: happy path (unauthenticated → click LOGIN → OAuth (stubbed or via Supabase test mode) → callback → session → redirect to `/`) | `tests/e2e/login.spec.ts`
 - [ ] T046 [P] E2E test: authenticated visit to `/login` redirects without rendering UI | `tests/e2e/login.spec.ts`
 - [ ] T047 [P] E2E test: protected-route deep-link preservation (visit `/dashboard/foo` while signed out → redirected to `/login?next=/dashboard/foo` → after sign-in lands on `/dashboard/foo`) | `tests/e2e/login.spec.ts`
