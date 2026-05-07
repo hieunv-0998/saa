@@ -17,7 +17,7 @@ const montserratAlt = Montserrat_Alternates({
 });
 
 export const metadata: Metadata = {
-  title: 'SAA 2025 — Sun Annual Awards',
+  title: 'Sun* Annual Awards 2025',
   description: 'Sign in to start your journey with Sun Annual Awards 2025.',
 };
 
