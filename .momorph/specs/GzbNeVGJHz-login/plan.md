@@ -47,7 +47,7 @@ Every requirement in `spec.md` maps to a phase or file in this plan. Use this ta
 | FR-006 (stay on `/login` on error)                 | `route.ts` redirect to `/login?error=*` + page.tsx error region (Phase 2 steps 6, 8)                                              |
 | FR-007 (silent cancel)                             | `route.ts` handles `?error=access_denied` with no error UI (Phase 2 step 6)                                                      |
 | FR-008 (default `vi` / display `VN` + flag/chevron) | `LOCALE_META` in `lib/i18n/config.ts`, `LanguageSwitcher` rendering (Phase 1 step 6, Phase 4)                                    |
-| FR-009 (mouse + keyboard dropdown nav)             | `language-switcher.tsx` keyboard model (Phase 4)                                                                                 |
+| FR-009 (mouse + keyboard dropdown nav)             | `language-switcher.tsx` — design scope is **click only** (Phase 4); keyboard support shipped as constitution §V WCAG baseline (counts toward TR-005, not Phase 4 design scope) |
 | FR-010 (immediate re-render, no full reload)       | Server Action `setLocaleAction` calls `revalidatePath('/', 'layout')`, which re-renders the Server Component tree with the new locale (Phase 4 step 3) |
 | FR-011 (persist locale + fallback to `vi`)         | `lib/i18n/server-cookie.ts` Zod-parsed cookie read; `lib/i18n/actions.ts` cookie write (Phase 1 step 6)                          |
 | FR-012 (footer fixed at viewport bottom)           | `login-footer.tsx` + page.tsx `mt-auto` flex layout (Phase 2 step 8)                                                              |
@@ -104,7 +104,7 @@ Every requirement in `spec.md` maps to a phase or file in this plan. Use this ta
 - **Data fetching**: None on the Login screen itself. Session check runs in middleware (`@supabase/ssr` + cookies); the post-login destination is responsible for any data hydration.
 - **State management**:
   - `LoginButton` local state: `status: 'idle' | 'loading' | 'error'`, `errorMessage?: string`. On mount, the button receives focus (per spec a11y rule). On entering `loading`, a 30s `setTimeout` (Q9 default) transitions to `error` with a "took too long, please try again" message; the timer is cleared when the component unmounts (success case) or transitions back to `idle`.
-  - `LanguageSwitcher` local state: `isOpen: boolean`, `focusedIndex: number` (for ArrowDown/ArrowUp keyboard nav). Active locale comes from `next-intl` (server-rendered) and the `saa_locale` cookie.
+  - `LanguageSwitcher` local state: `isOpen: boolean`. **Primary interaction model per the Figma design is click-only**: click the selector to toggle, click an option to select, outside-click (pointerdown) to dismiss. Active locale comes from `next-intl` (server-rendered) and the `saa_locale` cookie. (Constitution §V mandates WCAG 2.1 AA keyboard navigability for all interactive elements; the implementation ships keyboard support — Enter/Space/Arrow/Home/End/Esc — as an accessibility baseline that exceeds the literal design spec. Tracked separately under TR-005, not part of the click interaction surface area.)
   - No global client state store needed for v1.
 
 ### Backend Approach
@@ -146,7 +146,8 @@ app/
 │       │                            #   Hero (key visual + B.2 content text), LoginButton, Footer,
 │       │                            #   and a page-level aria-live region for OAuth errors
 │       ├── login-button.tsx         # 'use client' — Google OAuth CTA + state machine + focus-on-mount + 30s timeout
-│       ├── language-switcher.tsx    # 'use client' — combobox + listbox dropdown; calls setLocaleAction
+│       ├── language-switcher.tsx    # 'use client' — click-driven dropdown calling setLocaleAction
+│       │                            # (combobox/listbox ARIA + keyboard nav added per constitution §V)
 │       └── login-footer.tsx         # Server Component: Sun* © {year} copyright, non-interactive,
 │                                    #   positioned at the viewport bottom (FR-012)
 ├── auth/
@@ -200,7 +201,8 @@ public/
 app/(auth)/login/
 ├── page.test.tsx                    # Server Component render + redirect-when-authed
 ├── login-button.test.tsx            # state machine: idle → loading → error/cancel → idle
-└── language-switcher.test.tsx       # keyboard nav, click-outside, persistence
+└── language-switcher.test.tsx       # click + click-outside + persistence (design scope);
+                                     # keyboard nav covered separately per §V baseline
 
 app/auth/callback/route.test.ts      # success + error branches; domain restriction; ?next= preservation
 middleware.test.ts                    # route guard truth table
@@ -292,7 +294,7 @@ Largely covered by Phase 2 (the middleware truth table). Additional work:
 
 ### Phase 4: User Story 3 (P2) — Language switcher
 
-1. **Test**: `language-switcher.test.tsx` — combobox keyboard interactions (Enter/Space, Arrow/Home/End, Esc), click-outside-to-close, persistence (mocks `setLocaleAction` and asserts it's called with the correct `Locale`).
+1. **Test**: `language-switcher.test.tsx` — **design scope (mouse-driven)**: click selector to open, click option to select (mocks `setLocaleAction` and asserts it's called with the correct `Locale`), click-outside (pointerdown) to dismiss without changing the persisted locale, ARIA roles/aria-expanded/aria-selected reflect the open/closed and active states correctly. **Constitution §V baseline (keyboard a11y)**: Enter/Space/ArrowDown opens; ArrowUp/ArrowDown wrap; Home/End jump first/last; Enter/Space selects the focused option; Esc closes — these tests count toward TR-005 / WCAG 2.1 AA coverage, not the click design scope above.
 2. **Test**: `actions.test.ts` — `setLocaleAction('en')` writes the `saa_locale` cookie with the expected attributes; rejects unsupported codes via Zod.
 3. **Implement**: `lib/i18n/actions.ts` (`'use server'` Server Action `setLocaleAction(code: Locale)`).
 4. **Implement**: `app/(auth)/login/language-switcher.tsx`. The Client Component never writes `document.cookie` — it imports `setLocaleAction` from `@/lib/i18n/actions` and calls it (`startTransition(() => setLocaleAction(code))`). Optionally extract a `Listbox` primitive into `components/ui/` if a second consumer is on the immediate roadmap.
@@ -394,7 +396,8 @@ Largely covered by Phase 2 (the middleware truth table). Additional work:
 | ------------------------------------- | ------ | -------- |
 | Middleware route-guard truth table    | 100%   | High     |
 | LoginButton state machine             | 100%   | High     |
-| LanguageSwitcher keyboard interactions | 95%    | High     |
+| LanguageSwitcher click + click-outside (design scope) | 100%   | High     |
+| LanguageSwitcher keyboard a11y (§V baseline)          | 95%    | High     |
 | `/auth/callback` branches             | 100%   | High     |
 | `safeNextPath` validation             | 100%   | High     |
 | Page-level rendering / i18n           | 80%    | Medium   |
@@ -452,6 +455,7 @@ The plan applies these working defaults so that planning is not blocked. Confirm
 
 ## Notes
 
+- **LanguageSwitcher interaction scope** — the Figma design only specifies click-driven interactions (click selector → toggle dropdown; click option → select; outside-click → dismiss). The plan describes the click model as the design scope. Keyboard navigation (Enter/Space/Arrow/Home/End/Esc), full ARIA combobox/listbox semantics, and focus management are NOT part of the design scope but ARE shipped as a **constitution §V baseline** for WCAG 2.1 AA compliance — counted under TR-005, not the design scope above. The implementation and `language-switcher.test.tsx` cover both surfaces; if a future redesign or accessibility-exception process changes §V, the keyboard layer can be removed without touching the click model.
 - This plan is the project's **first feature plan** and intentionally doubles as a foundation pass for shared infrastructure (Supabase SSR helpers, middleware, i18n, test stack). Subsequent screens will inherit and refine these scaffolds, not re-establish them.
 - The plan deliberately does **not** specify visual CSS values (colors, paddings, fonts). Those are sourced from Figma at implementation time via `query_section`/`get_node` against the Node IDs in `spec.md`, and committed as Tailwind tokens in `app/globals.css`.
 - A small `next-intl` `vi` and `en` skeleton ships with the feature; the rest of the app's i18n is built incrementally as new screens are translated.

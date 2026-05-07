@@ -144,8 +144,9 @@ Test-first per constitution §III: every implementation task is preceded by its 
 
 ### Language switcher (Client Component)
 
-- [ ] T041 [P] [US3] Test: `LanguageSwitcher` combobox interactions — click opens dropdown; Enter / Space opens; ArrowDown / ArrowUp navigates options with wrap; Home / End jump first/last; Enter selects (calls mocked `setLocaleAction` with the correct `Locale`); Esc closes without changing selection; click-outside closes; ARIA roles (`role="combobox"`, `role="listbox"`, `role="option"`, `aria-expanded`, `aria-controls`, `aria-selected`); flag + label displayed correctly | `app/(auth)/login/language-switcher.test.tsx`
-- [ ] T042 [US3] Implement `LanguageSwitcher` Client Component: reads active locale from `useLocale()` (`next-intl/client`); renders flag + uppercase display label + chevron per design-style.md (108×56, padding 16, gap 0.5, rounded, font Montserrat 16/24 700, tracking 0.15px, white text); on selection calls `startTransition(() => setLocaleAction(code))`; never writes `document.cookie` directly; chevron rotates 180° when `aria-expanded=true` | `app/(auth)/login/language-switcher.tsx`
+- [ ] T041 [P] [US3] Test (**design scope — mouse-driven**): `LanguageSwitcher` click interactions — click selector toggles dropdown open/closed; click an option calls mocked `setLocaleAction` with the correct `Locale` and closes the dropdown; outside-click (`pointerdown` outside the container) dismisses without changing the persisted locale; clicking the already-active option closes without re-invoking the action; flag + uppercase label + chevron render correctly; ARIA roles and state attributes (`role="combobox"`, `role="listbox"`, `role="option"`, `aria-expanded`, `aria-controls`, `aria-selected`) correctly reflect the open/closed and active states. | `app/(auth)/login/language-switcher.test.tsx`
+- [ ] T041a [P] [US3] Test (**constitution §V baseline — keyboard a11y, counts toward TR-005**): when the combobox has focus, Enter / Space / ArrowDown opens the listbox; ArrowUp / ArrowDown move focus between options with wrap; Home / End jump first / last; Enter or Space on a focused option selects it; Esc closes the listbox and returns focus to the combobox. These assertions are the WCAG 2.1 AA baseline and ship with the implementation regardless of the click design scope (per plan.md Notes — LanguageSwitcher interaction scope). | `app/(auth)/login/language-switcher.test.tsx`
+- [ ] T042 [US3] Implement `LanguageSwitcher` Client Component. **Design scope (per Figma)**: reads active locale from `useLocale()` (`next-intl/client`); renders flag + uppercase display label + chevron per design-style.md (108×56, padding 16, gap 0.5, rounded, font Montserrat 16/24 700, tracking 0.15px, white text); click toggles dropdown; click on option calls `startTransition(() => setLocaleAction(code))`; outside-click dismisses; never writes `document.cookie` directly; chevron rotates 180° when `aria-expanded=true`. **§V baseline (added alongside the click model, not part of the design scope)**: full ARIA combobox/listbox roles + the keyboard interactions in T041a + focus return on Esc. | `app/(auth)/login/language-switcher.tsx`
 
 ### Translation completeness
 
@@ -191,7 +192,7 @@ Test-first per constitution §III: every implementation task is preceded by its 
 
 ### Within Each Phase
 
-- Test tasks (T028, T030, T032, T034, T037, T039, T041, T044) MUST be authored AND CONFIRMED FAILING before their corresponding implementation task.
+- Test tasks (T028, T030, T032, T034, T037, T039, T041, T041a, T044) MUST be authored AND CONFIRMED FAILING before their corresponding implementation task.
 - Helpers (T013–T024) before Server Components / route handlers that import them (T029, T031, T033, T036).
 - Implementation before integration polish.
 - A user story is "complete" only when its checkpoint criterion is met.
@@ -202,7 +203,7 @@ Test-first per constitution §III: every implementation task is preceded by its 
 T001 → T002 → T003–T010 (parallel) → T011, T012 → T013–T024 (parallel)
    → T025, T026 → T027 → [Phase 2 done] → T028 → T029 → T030 → T031
    → T032 → T033 → T034 → T035 → T036 → [Phase 3 done]
-   → T037 → T038 → [Phase 4 done] → T039 → T040 → T041 → T042 → T043 → T044
+   → T037 → T038 → [Phase 4 done] → T039 → T040 → T041, T041a (parallel) → T042 → T043 → T044
    → [Phase 5 done] → T045–T053 (parallel) → T054 → done
 ```
 
