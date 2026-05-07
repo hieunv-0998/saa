@@ -13,14 +13,28 @@ import { setLocaleAction } from '@/lib/i18n/actions';
 // Language switcher (Figma node I662:14391;186:1601)
 // - Closed:  flag + label + chevron (108×56, padding 16, gap 0.5, radius 4)
 // - Open:    listbox panel anchored below, one option per supported locale
-// - ARIA:    combobox + listbox pattern with keyboard nav and click-outside
+//
+// Two interaction layers (per plan.md Notes — LanguageSwitcher interaction scope):
+//   • DESIGN SCOPE (T041, mouse-driven): click selector to toggle, click
+//     option to select, outside-click (pointerdown) to dismiss. ARIA
+//     combobox/listbox roles + aria-selected on the active option are
+//     part of this surface — they describe the visual state.
+//   • §V BASELINE (T041a, keyboard a11y): full keyboard model (Enter/Space
+//     to open, Arrow/Home/End to navigate, Enter/Space to select, Esc to
+//     close + focus return) shipped per constitution §V WCAG 2.1 AA.
+//     `focusedIndex` + `onComboboxKeyDown` + `handleListboxKey` belong
+//     to this layer; if §V is amended the entire keyboard layer can be
+//     removed without touching the click model.
 export function LanguageSwitcher() {
   const t = useTranslations('login.language');
   const activeLocale = useLocale() as Locale;
   const activeMeta = LOCALE_META[activeLocale];
 
+  // Design scope (T041) state
   const [isOpen, setIsOpen] = useState(false);
+  // §V baseline (T041a) state — drives keyboard focus highlight only
   const [focusedIndex, setFocusedIndex] = useState(0);
+
   const [isPending, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -45,7 +59,7 @@ export function LanguageSwitcher() {
     });
   }
 
-  // Close on outside pointerdown.
+  // Design scope (T041) — close on outside pointerdown.
   useEffect(() => {
     if (!isOpen) return;
     function onPointerDown(event: PointerEvent) {
@@ -58,6 +72,9 @@ export function LanguageSwitcher() {
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [isOpen]);
 
+  // §V baseline (T041a) — keyboard handlers below; can be removed (along with
+  // `focusedIndex` and `data-focused`) if a future a11y exception narrows the
+  // switcher to mouse-only per the design scope.
   function onComboboxKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
     if (!isOpen) {
       if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
