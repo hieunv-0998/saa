@@ -13,8 +13,29 @@ page.on('console', (msg) => {
 });
 
 await page.goto(url, { waitUntil: 'networkidle', timeout: 60_000 });
-// Give the countdown island a tick to mount and render real digits.
-await page.waitForTimeout(500);
+
+// Force-load lazy images by scrolling through the full page height.
+// next/image defaults to loading="lazy" so images far below the initial
+// viewport don't fetch until scrolled into view; networkidle fires before
+// they're requested.
+await page.evaluate(async () => {
+  const totalH = document.documentElement.scrollHeight;
+  for (let y = 0; y < totalH; y += 500) {
+    window.scrollTo(0, y);
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  window.scrollTo(0, totalH);
+  await new Promise((r) => setTimeout(r, 200));
+  // Wait for every <img> to finish decoding.
+  await Promise.all(
+    Array.from(document.images).map((img) =>
+      img.complete ? Promise.resolve() : img.decode().catch(() => {}),
+    ),
+  );
+  window.scrollTo(0, 0);
+  await new Promise((r) => setTimeout(r, 200));
+});
+
 await page.screenshot({ path: out, fullPage: true });
 console.log('saved:', out);
 
