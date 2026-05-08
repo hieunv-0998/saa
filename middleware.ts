@@ -3,7 +3,7 @@ import { updateSession } from '@/lib/supabase/middleware';
 import { safeNextPath } from '@/lib/auth/redirect';
 import { POST_LOGIN_DEFAULT_PATH } from '@/lib/auth/config';
 
-const PUBLIC_PATHS = new Set(['/login', '/auth/callback']);
+const PUBLIC_PATHS = new Set(['/', '/login', '/auth/callback']);
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.has(pathname)) return true;

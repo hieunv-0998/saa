@@ -24,6 +24,39 @@
     "timeout": "Sign-in took too long. Please try again."
   },
   "footer": {
-    "copyright": "Copyright © Sun* {year}"
+    "copyright": "Copyright © Sun* {year}",
+    "nav": {
+      "aboutSaa": "About SAA 2025",
+      "awardsInformation": "Awards Information",
+      "sunKudos": "Sun* Kudos",
+      "standards": "Standards"
+    }
+  },
+  "header": {
+    "nav": {
+      "aboutSaa": "About SAA 2025",
+      "awardsInformation": "Awards Information",
+      "sunKudos": "Sun* Kudos"
+    },
+    "logoAlt": "Sun Annual Awards 2025"
+  },
+  "homepage": {
+    "hero": {
+      "comingSoon": "Coming soon",
+      "ctaAbout": "ABOUT AWARDS",
+      "ctaKudos": "ABOUT KUDOS"
+    }
+  },
+  "countdown": {
+    "days": "DAYS",
+    "hours": "HOURS",
+    "minutes": "MINUTES",
+    "fallback": "--"
+  },
+  "event": {
+    "timeLabel": "Time:",
+    "venueLabel": "Venue:",
+    "venue": "Au Co Art Center",
+    "liveStreamNote": "Live broadcast via Livestream"
   }
 }

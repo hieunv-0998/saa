@@ -28,6 +28,23 @@
   );
 
   --shadow-button-hover: 0 4px 12px rgba(255, 234, 158, 0.25);
+
+  /* Homepage-specific tokens (additive — see design-style.md for Homepage SAA) */
+  --color-bell-badge: #d4271d;
+  --color-kudos-bg: #0f0f0f;
+  --color-kudos-wordmark: #dbd1c1;
+  --color-button-secondary-bg: rgba(255, 234, 158, 0.1);
+  --color-border: #998c5f;
+
+  --gradient-cover-homepage: linear-gradient(
+    12deg,
+    #00101a 23.7%,
+    rgba(0, 18, 29, 0.46) 38.34%,
+    rgba(0, 19, 32, 0) 48.92%
+  );
+
+  --shadow-card-glow:
+    0 4px 4px 0 rgba(0, 0, 0, 0.25), 0 0 6px 0 #fae287;
 }
 
 @theme inline {
@@ -39,6 +56,11 @@
   --color-primary-fg: var(--color-primary-fg);
   --color-text-on-dark: var(--color-text-on-dark);
   --color-header-bg: var(--color-header-bg);
+  --color-bell-badge: var(--color-bell-badge);
+  --color-kudos-bg: var(--color-kudos-bg);
+  --color-kudos-wordmark: var(--color-kudos-wordmark);
+  --color-button-secondary-bg: var(--color-button-secondary-bg);
+  --color-border: var(--color-border);
 
   --font-sans: var(--font-montserrat);
   --font-montserrat: var(--font-montserrat);

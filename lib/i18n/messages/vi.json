@@ -24,6 +24,39 @@
     "timeout": "Quá thời gian chờ. Vui lòng thử lại."
   },
   "footer": {
-    "copyright": "Bản quyền thuộc về Sun* © {year}"
+    "copyright": "Bản quyền thuộc về Sun* © {year}",
+    "nav": {
+      "aboutSaa": "About SAA 2025",
+      "awardsInformation": "Awards Information",
+      "sunKudos": "Sun* Kudos",
+      "standards": "Tiêu chuẩn chung"
+    }
+  },
+  "header": {
+    "nav": {
+      "aboutSaa": "About SAA 2025",
+      "awardsInformation": "Awards Information",
+      "sunKudos": "Sun* Kudos"
+    },
+    "logoAlt": "Sun Annual Awards 2025"
+  },
+  "homepage": {
+    "hero": {
+      "comingSoon": "Coming soon",
+      "ctaAbout": "ABOUT AWARDS",
+      "ctaKudos": "ABOUT KUDOS"
+    }
+  },
+  "countdown": {
+    "days": "DAYS",
+    "hours": "HOURS",
+    "minutes": "MINUTES",
+    "fallback": "--"
+  },
+  "event": {
+    "timeLabel": "Thời gian:",
+    "venueLabel": "Địa điểm:",
+    "venue": "Âu Cơ Art Center",
+    "liveStreamNote": "Tường thuật trực tiếp qua sóng Livestream"
   }
 }
