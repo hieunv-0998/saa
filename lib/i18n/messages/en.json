@@ -45,7 +45,52 @@
       "comingSoon": "Coming soon",
       "ctaAbout": "ABOUT AWARDS",
       "ctaKudos": "ABOUT KUDOS"
+    },
+    "rootFurther": {
+      "paragraph1": "In the face of the AI era's rapid change and ever-rising customer expectations, Sun* has chosen a strategy of capability diversification — not only to remain at the forefront of our field, but to aim higher: a place where every Sunner is a “problem-solver,” an expert at finding answers to the toughest questions of projects, customers, and society.\nInspired by versatility, adaptive growth, and the spirit of digging deep to break through in the AI era, “Root Further” has been chosen as the official theme of the Sun* Annual Awards 2025.\nBeyond its surface meaning, “Root Further” is the journey of constantly reaching farther, rooting deeper, and touching the hidden “strata” to keep alive the burning passion that drives every Sunner. Like roots that endlessly push through every layer of soil to absorb the richest nutrients, we, too, draw from the era's challenges and opportunities to renew ourselves daily — expanding our capabilities and rooting strongly into the AI era, a brand-new “stratum” full of complexity yet rich with possibility.",
+      "quoteEn": "“A tree with deep roots fears no storm”",
+      "quoteVi": "(Cây sâu bén rễ, bão giông chẳng nề — English proverb)",
+      "paragraph2": "Only trees with strong roots can stand firm against the storm. An organization made of individuals who trust their diverse capabilities, embrace challenge, and master change does more than survive turbulence — it harnesses every advantage and conquers the trials of the times. “Root Further” is more than the title of a new chapter on our journey; it is a rallying call to dare to believe in ourselves, dig deeper, unlock our potential, and become the most versatile, most excellent versions of who we are. In the AI era, capability diversity and the ability to leverage the times are prerequisites for endurance.\nNo one knows what other hidden “strata” lie within the soil of the modern technology market. We only know that with “Root Further” as our guiding spirit, we will not fear any unknown — we will be eager. Because in those endless depths lie wonders and opportunities waiting to be reached."
+    },
+    "awardsHeader": {
+      "caption": "Sun* annual awards 2025",
+      "title": "Awards System",
+      "description": "Categories will be awarded to the TOP individuals across each domain."
     }
+  },
+  "awards": {
+    "detailsCta": "Details",
+    "topTalent": {
+      "name": "Top Talent",
+      "description": "Honoring the top individuals who excel across every dimension."
+    },
+    "topProject": {
+      "name": "Top Project",
+      "description": "Honoring projects that excel in scale, quality, and impact."
+    },
+    "topProjectLeader": {
+      "name": "Top Project Leader",
+      "description": "Honoring leaders who steer projects to outstanding success."
+    },
+    "bestManager": {
+      "name": "Best Manager",
+      "description": "Honoring managers who lead and develop their teams best."
+    },
+    "signatureCreator": {
+      "name": "Signature 2025 - Creator",
+      "description": "Honoring those who left a creative signature on 2025."
+    },
+    "mvp": {
+      "name": "MVP",
+      "description": "Honoring the most valuable Sunner of the year."
+    }
+  },
+  "kudos": {
+    "label": "Recognition movement",
+    "title": "Sun* Kudos",
+    "description": "NEW IN SAA 2025\nA peer-recognition activity — for the first time open to every Sunner. Launching in November 2025, it encourages Sunners to share appreciation and thanks for their colleagues on the platform announced by the organizers. The collected stories will become reference material for the Heads Council during the selection of award recipients.",
+    "detailsCta": "Details",
+    "wordmarkAlt": "Sun* Kudos"
   },
   "countdown": {
     "days": "DAYS",

@@ -2,6 +2,10 @@ import Image from 'next/image';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter, HOMEPAGE_FOOTER_NAV } from '@/components/layout/site-footer';
 import { Hero } from './_components/hero';
+import { RootFurtherIntro } from './_components/root-further-intro';
+import { AwardsHeader } from './_components/awards-header';
+import { AwardsGrid } from './_components/awards-grid';
+import { KudosPromo } from './_components/kudos-promo';
 
 // Homepage SAA (Figma frame 2167:9026)
 // Layered composition (back → front):
@@ -47,6 +51,12 @@ export default function HomePage() {
         "
       >
         <Hero />
+        <RootFurtherIntro />
+        <section className="flex w-full max-w-[1224px] flex-col gap-12 lg:gap-20">
+          <AwardsHeader />
+          <AwardsGrid />
+        </section>
+        <KudosPromo />
       </main>
 
       <SiteFooter nav={HOMEPAGE_FOOTER_NAV} />
