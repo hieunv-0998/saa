@@ -1,0 +1,11 @@
+[auth]
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["https://127.0.0.1:3000", "http://127.0.0.1:54321/auth/v1/callback", "http://127.0.0.1:54321/auth/v1/token", "http://localhost:3000/auth/callback"]
+
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)"
+skip_nonce_check = false
+redirect_uri = "http://127.0.0.1:54321/auth/v1/callback"
+url = ""

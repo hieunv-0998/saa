@@ -45,5 +45,10 @@ next-env.d.ts
 .mcp.json
 mcp.json
 
-# Supabase CLI local workspace (created by `supabase` CLI; not source)
-/supabase/
+# Supabase CLI local workspace — ignore everything under /supabase/ EXCEPT
+# the source-of-truth files we want versioned (migrations, seed data,
+# config.toml). Ephemera created by the CLI (.branches, .temp) stays out.
+/supabase/*
+!/supabase/migrations/
+!/supabase/seed.sql
+!/supabase/config.toml
