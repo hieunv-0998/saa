@@ -85,6 +85,10 @@
       "description": "Honoring the most valuable Sunner of the year."
     }
   },
+  "floatingWidget": {
+    "label": "Quick actions",
+    "placeholder": "Coming soon…"
+  },
   "kudos": {
     "label": "Recognition movement",
     "title": "Sun* Kudos",

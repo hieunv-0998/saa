@@ -33,11 +33,11 @@ const ICON_REGISTRY: Record<IconName, { src: string; alt: string }> = {
     alt: '',
   },
   'kudos-glyph': {
-    src: '/assets/homepage/icons/kudos-glyph.svg',
+    src: '/assets/homepage/icons/kudos-glyph.png',
     alt: '',
   },
   pen: {
-    src: '/assets/homepage/icons/pen.svg',
+    src: '/assets/homepage/icons/pen.png',
     alt: '',
   },
   'user-profile': {

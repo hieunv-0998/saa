@@ -85,6 +85,10 @@
       "description": "Vinh danh Sunner xuất sắc nhất – Most Valuable Person của năm."
     }
   },
+  "floatingWidget": {
+    "label": "Hành động nhanh",
+    "placeholder": "Đang cập nhật…"
+  },
   "kudos": {
     "label": "Phong trào ghi nhận",
     "title": "Sun* Kudos",

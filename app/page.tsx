@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter, HOMEPAGE_FOOTER_NAV } from '@/components/layout/site-footer';
+import { FloatingWidget } from '@/components/layout/floating-widget';
 import { Hero } from './_components/hero';
 import { RootFurtherIntro } from './_components/root-further-intro';
 import { AwardsHeader } from './_components/awards-header';
@@ -60,6 +61,7 @@ export default function HomePage() {
       </main>
 
       <SiteFooter nav={HOMEPAGE_FOOTER_NAV} />
+      <FloatingWidget />
     </div>
   );
 }
