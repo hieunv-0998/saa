@@ -38,7 +38,24 @@
       "awardsInformation": "Awards Information",
       "sunKudos": "Sun* Kudos"
     },
-    "logoAlt": "Sun Annual Awards 2025"
+    "logoAlt": "Sun Annual Awards 2025",
+    "bell": {
+      "label": "Notifications",
+      "labelWithUnread": "Notifications ({count} unread)"
+    },
+    "account": {
+      "label": "Account",
+      "profile": "Profile",
+      "signOut": "Sign out",
+      "adminDashboard": "Admin Dashboard"
+    }
+  },
+  "notifications": {
+    "empty": "You have no notifications",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "errorTitle": "Could not load notifications"
   },
   "homepage": {
     "hero": {

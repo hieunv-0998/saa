@@ -3,19 +3,35 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { NavLink } from './nav-link';
+import { AccountMenu } from './account-menu';
+import { NotificationBell } from './notification-bell';
 import { ROUTES } from '@/lib/routes';
+import type { ProfileRole } from '@/lib/auth/profile';
 
-// Site header (Figma node 2167:9091 mms_A1_Header)
-// - 1512×80, padding 12 144, bg --color-header-bg, justify-between
-// - Left cluster Frame 488 (606×56, gap 64): Logo 52×48 + Frame 476 (gap 24, 3 nav)
-// - Right cluster Frame 482 (220×56, gap 16): Bell + Lang + Account
+// Site header (Figma node 2167:9091 mms_A1_Header).
+// - Left cluster:  logo + 3 NavLinks
+// - Right cluster: bell + LanguageSwitcher + account menu
 //
-// MVP: render only logo + 3 NavLinks + LanguageSwitcher (no auth-only items).
-// Bell + AccountMenu land in US4/US5.
+// Bell + account icon are auth-only (FR-010). The Server Component above
+// (app/page.tsx) decides what to pass:
+//   • user === null  → render only the language switcher
+//   • user !== null  → render bell + lang + account menu
 //
 // IMPORTANT: header MUST be `relative z-30` so the language switcher's
-// listbox dropdown stays clickable above <main>/<footer> at z-10.
-export function SiteHeader() {
+// listbox + the bell/account popovers stay clickable above <main>/<footer>
+// at z-10.
+
+interface SiteHeaderProps {
+  isAuthenticated?: boolean;
+  role?: ProfileRole;
+  unreadCount?: number;
+}
+
+export function SiteHeader({
+  isAuthenticated = false,
+  role = 'regular',
+  unreadCount = 0,
+}: SiteHeaderProps) {
   const t = useTranslations('header');
 
   return (
@@ -53,9 +69,11 @@ export function SiteHeader() {
         </nav>
       </div>
 
-      {/* Right cluster: language switcher (auth-only items deferred to US4/US5) */}
+      {/* Right cluster: bell (auth-only) + lang switcher + account (auth-only) */}
       <div className="flex items-center gap-4">
+        {isAuthenticated && <NotificationBell unreadCount={unreadCount} />}
         <LanguageSwitcher />
+        {isAuthenticated && <AccountMenu role={role} />}
       </div>
     </header>
   );

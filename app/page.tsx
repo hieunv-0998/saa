@@ -1,4 +1,7 @@
 import Image from 'next/image';
+import { createClient } from '@/lib/supabase/server';
+import { getProfileRole } from '@/lib/auth/profile';
+import { getUnreadCount } from '@/lib/notifications/repository';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter, HOMEPAGE_FOOTER_NAV } from '@/components/layout/site-footer';
 import { FloatingWidget } from '@/components/layout/floating-widget';
@@ -9,17 +12,30 @@ import { AwardsGrid } from './_components/awards-grid';
 import { KudosPromo } from './_components/kudos-promo';
 
 // Homepage SAA (Figma frame 2167:9026)
-// Layered composition (back → front):
-//   1. mms_3.5_Keyvisual    keyvisual hero image (1512×1392, full-bleed top)
-//   2. Cover gradient       gradient-cover-homepage (1512×1480 top-down fade)
-//   3. Header (z-30, position:relative inside flex column shell)
-//   4. Bìa main content     hero → US2/US6/US7 land later
-//   5. Footer (z-10)
-//
-// MVP US1 scope: hero (countdown + event info + CTAs) + minimal header
-// (no auth-only items) + footer with nav. Awards grid (US2), Kudos promo
-// (US6), and floating widget (US7) are out of scope for this slice.
-export default function HomePage() {
+// Server Component — calls getUser() once and passes auth-derived props
+// down to <SiteHeader>. Tolerant of Supabase being unreachable in dev:
+// catches and falls back to the unauthenticated render.
+export default async function HomePage() {
+  let isAuthenticated = false;
+  let role: 'regular' | 'admin' = 'regular';
+  let unreadCount = 0;
+
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    if (data.user) {
+      isAuthenticated = true;
+      const [resolvedRole, resolvedUnread] = await Promise.all([
+        getProfileRole(data.user.id),
+        getUnreadCount(data.user.id),
+      ]);
+      role = resolvedRole;
+      unreadCount = resolvedUnread;
+    }
+  } catch {
+    // Supabase unreachable — render the public Homepage.
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">
       {/* Background layer — keyvisual + gradient cover, behind everything */}
@@ -41,7 +57,11 @@ export default function HomePage() {
         />
       </div>
 
-      <SiteHeader />
+      <SiteHeader
+        isAuthenticated={isAuthenticated}
+        role={role}
+        unreadCount={unreadCount}
+      />
 
       {/* Bìa — main content wrapper. 96px vertical padding, 144px gutter at desktop. */}
       <main

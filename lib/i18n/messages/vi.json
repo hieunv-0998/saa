@@ -38,7 +38,24 @@
       "awardsInformation": "Awards Information",
       "sunKudos": "Sun* Kudos"
     },
-    "logoAlt": "Sun Annual Awards 2025"
+    "logoAlt": "Sun Annual Awards 2025",
+    "bell": {
+      "label": "Thông báo",
+      "labelWithUnread": "Thông báo ({count} chưa đọc)"
+    },
+    "account": {
+      "label": "Tài khoản",
+      "profile": "Hồ sơ",
+      "signOut": "Đăng xuất",
+      "adminDashboard": "Quản trị"
+    }
+  },
+  "notifications": {
+    "empty": "Bạn không có thông báo nào",
+    "loadMore": "Xem thêm",
+    "loading": "Đang tải…",
+    "retry": "Thử lại",
+    "errorTitle": "Không tải được thông báo"
   },
   "homepage": {
     "hero": {

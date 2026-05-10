@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import en from '@/lib/i18n/messages/en.json';
 
@@ -15,15 +16,39 @@ vi.mock('@/lib/i18n/actions', () => ({
   setLocaleAction: vi.fn().mockResolvedValue(undefined),
 }));
 
+// Supabase server client — stub `auth.getUser()` so the Server Component's
+// auth-aware fetch path is testable. Default = unauthenticated; per-test
+// override below for the authenticated render scenario.
+const getUserMock = vi.fn();
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi.fn(async () => ({
+    auth: { getUser: getUserMock },
+    from: vi.fn(),
+  })),
+}));
+
+// Profile + notifications repositories — return safe defaults; real
+// behaviour is covered by their own tests.
+vi.mock('@/lib/auth/profile', () => ({
+  getProfileRole: vi.fn(async () => 'regular'),
+}));
+vi.mock('@/lib/notifications/repository', () => ({
+  getUnreadCount: vi.fn(async () => 0),
+}));
+
 const ENV_KEY = 'NEXT_PUBLIC_EVENT_STARTS_AT';
 
 async function renderPage() {
   vi.resetModules();
   const Mod = await import('./page');
-  const HomePage = (Mod as unknown as { default: () => ReactElement }).default;
+  const HomePage = (Mod as unknown as { default: () => Promise<ReactElement> })
+    .default;
+  // The page is an async Server Component — invoke + await to get the JSX
+  // tree, then hand it to RTL's render().
+  const tree = await HomePage();
   return render(
     <NextIntlClientProvider locale="en" messages={en}>
-      <HomePage />
+      {tree}
     </NextIntlClientProvider>,
   );
 }
@@ -33,6 +58,8 @@ describe('app/page.tsx — Homepage', () => {
 
   beforeEach(() => {
     process.env[ENV_KEY] = '2026-12-26T18:30:00+07:00';
+    getUserMock.mockReset();
+    getUserMock.mockResolvedValue({ data: { user: null } });
   });
 
   afterEach(() => {
@@ -85,5 +112,45 @@ describe('app/page.tsx — Homepage', () => {
     expect(bgWrapper?.className).toMatch(/-z-10/);
     const keyvisual = bgWrapper?.querySelector('img');
     expect(keyvisual).not.toBeNull();
+  });
+
+  it('hides bell + account icon for unauthenticated visitors (FR-010)', async () => {
+    getUserMock.mockResolvedValue({ data: { user: null } });
+    await renderPage();
+
+    expect(
+      screen.queryByRole('button', { name: en.header.bell.label }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: en.header.account.label }),
+    ).toBeNull();
+  });
+
+  it('renders bell + account icon for authenticated visitors', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'user-1' } } });
+    await renderPage();
+
+    expect(
+      screen.getByRole('button', { name: en.header.bell.label }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: en.header.account.label }),
+    ).toBeInTheDocument();
+  });
+
+  it('renders Admin Dashboard menu entry only for admin role', async () => {
+    getUserMock.mockResolvedValue({ data: { user: { id: 'admin-1' } } });
+    const { getProfileRole } = await import('@/lib/auth/profile');
+    (getProfileRole as ReturnType<typeof vi.fn>).mockResolvedValueOnce('admin');
+
+    await renderPage();
+    // Admin Dashboard appears inside the AccountMenu popover; need to
+    // open it first.
+    await userEvent.click(
+      screen.getByRole('button', { name: en.header.account.label }),
+    );
+    expect(
+      screen.getByRole('menuitem', { name: en.header.account.adminDashboard }),
+    ).toBeInTheDocument();
   });
 });
