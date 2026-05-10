@@ -1,0 +1,30 @@
+erDiagram
+    auth_users ||--|| profiles : "1:1 (cascade)"
+    auth_users ||--o{ notifications : "1:N (cascade)"
+
+    auth_users {
+        uuid id PK
+        varchar email "managed by Supabase Auth"
+        timestamptz created_at
+    }
+
+    profiles {
+        uuid id PK_FK "references auth.users(id)"
+        varchar email "cached from auth.users.email"
+        varchar full_name "from Google user_metadata"
+        varchar avatar_url "from Google user_metadata"
+        varchar role "CHECK in (regular, admin), default regular"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    notifications {
+        bigserial id PK
+        uuid user_id FK "references auth.users(id)"
+        varchar type "CHECK in (award_announcement, kudos_received, system)"
+        text title
+        text body "nullable"
+        varchar link_url "nullable"
+        timestamptz read_at "nullable; NULL means unread"
+        timestamptz created_at "DESC sort key"
+    }
