@@ -37,6 +37,36 @@ export async function GET(request: NextRequest | Request) {
     return loginRedirect(url, 'domain_not_allowed');
   }
 
+  // First-sign-in profile provisioning. UPSERT keyed on auth.users.id is
+  // idempotent so subsequent sign-ins refresh the cached email + Google
+  // metadata without overwriting a manually-set role (the policy guards
+  // role mutation regardless, but explicit `onConflict.ignoreDuplicates`
+  // on the role column would be even safer if Supabase JS supported it —
+  // for now, we exclude `role` from the UPSERT payload).
+  if (userData.user) {
+    const meta = (userData.user.user_metadata ?? {}) as Record<string, unknown>;
+    const fullName =
+      typeof meta.full_name === 'string' ? meta.full_name : null;
+    const avatarUrl =
+      typeof meta.avatar_url === 'string' ? meta.avatar_url : null;
+
+    const { error: profileError } = await supabase.from('profiles').upsert(
+      {
+        id: userData.user.id,
+        email: userData.user.email!,
+        full_name: fullName,
+        avatar_url: avatarUrl,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' },
+    );
+    if (profileError) {
+      // Don't block sign-in on profile UPSERT failure — log and continue.
+      // The Homepage gracefully handles a missing profile row.
+      console.error('[auth/callback] profile upsert failed:', profileError);
+    }
+  }
+
   const target = next ? safeNextPath(next) : POST_LOGIN_DEFAULT_PATH;
   return NextResponse.redirect(new URL(target, url.origin));
 }

@@ -3,6 +3,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const exchangeMock = vi.fn();
 const signOutMock = vi.fn();
 const getUserMock = vi.fn();
+const upsertMock = vi.fn();
+
+const profileTableBuilder = {
+  upsert: (...args: unknown[]) => upsertMock(...args),
+};
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: () =>
@@ -12,6 +17,9 @@ vi.mock('@/lib/supabase/server', () => ({
         signOut: signOutMock,
         getUser: getUserMock,
       },
+      // The route handler also UPSERTs into `profiles` on first sign-in.
+      from: (table: string) =>
+        table === 'profiles' ? profileTableBuilder : profileTableBuilder,
     }),
 }));
 
@@ -23,6 +31,8 @@ beforeEach(() => {
   exchangeMock.mockReset();
   signOutMock.mockReset();
   getUserMock.mockReset();
+  upsertMock.mockReset();
+  upsertMock.mockResolvedValue({ error: null });
 });
 
 describe('GET /auth/callback', () => {
