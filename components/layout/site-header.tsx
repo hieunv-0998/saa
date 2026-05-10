@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { LanguageSwitcher } from '@/app/(auth)/login/language-switcher';
+import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { NavLink } from './nav-link';
 import { ROUTES } from '@/lib/routes';
 

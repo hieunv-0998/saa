@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { LanguageSwitcher } from './language-switcher';
+import { LanguageSwitcher } from '@/components/layout/language-switcher';
 
 // Header (Figma node 662:14391)
 // - 1440 × 80, py-3 px-36, bg var(--color-header-bg), flex row space-between
