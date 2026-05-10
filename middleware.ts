@@ -10,6 +10,10 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith('/_next/')) return true;
   if (pathname.startsWith('/assets/')) return true;
   if (pathname === '/favicon.ico') return true;
+  // Let API route handlers decide their own auth response (JSON 401 vs
+  // 200) instead of bouncing to /login with a HTML redirect, which is
+  // wrong for fetch() callers.
+  if (pathname.startsWith('/api/')) return true;
   return false;
 }
 
