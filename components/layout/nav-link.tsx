@@ -3,19 +3,16 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { isActive } from '@/lib/navigation/active-link';
 
 // NavLink (per FR-008 active state + active-link click → scroll to top)
-// Match rule: path-prefix on `pathname`, ignoring query + hash.
+// Match rule: path-prefix on `pathname`, ignoring query + hash —
+// implemented in the pure `lib/navigation/active-link.ts` helper.
 
 interface NavLinkProps {
   href: string;
   children: ReactNode;
   variant?: 'header' | 'footer';
-}
-
-function isActive(pathname: string, href: string): boolean {
-  if (href === '/') return pathname === '/';
-  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function NavLink({ href, children, variant = 'header' }: NavLinkProps) {
