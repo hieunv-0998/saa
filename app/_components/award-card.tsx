@@ -14,8 +14,8 @@ import { ROUTES } from '@/lib/routes';
 //     • Title 24/32 weight 400 gold (NOT 700 — per design-style.md note)
 //     • Description 16/24 weight 400 ls 0.5 white, line-clamp-2
 //     • Chi tiết link row 88×56 with arrow-up-right icon
-// Click target: whole card → /awards-information#{slug}. Slug-less awards
-// (data error) fall through to /awards-information without an anchor.
+// Click target: whole card → /awards#{slug}. Slug-less awards
+// (data error) fall through to /awards without an anchor.
 
 interface AwardCardProps {
   award: Award;

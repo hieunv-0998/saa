@@ -37,11 +37,11 @@ describe('AwardsGrid', () => {
     ]);
   });
 
-  it('points each card at /awards-information#<slug>', () => {
+  it('points each card at /awards#<slug>', () => {
     renderGrid();
     const links = screen.getAllByRole('link');
     expect(links.map((l) => l.getAttribute('href'))).toEqual(
-      AWARDS.map((a) => `/awards-information#${a.slug}`),
+      AWARDS.map((a) => `/awards#${a.slug}`),
     );
   });
 

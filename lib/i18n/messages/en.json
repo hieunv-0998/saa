@@ -104,6 +104,38 @@
     "mvp": {
       "name": "MVP",
       "description": "Honoring the most valuable Sunner of the year."
+    },
+    "prizeAudience": {
+      "individual": "Individual",
+      "team": "Team",
+      "unit": "Unit"
+    }
+  },
+  "awardsInformation": {
+    "skipToContent": "Skip to main content",
+    "captionTop": "Sun* Annual Awards 2025",
+    "titleMain": "SAA 2025 Awards System",
+    "prizeCountLabel": "Prize count:",
+    "prizeValueLabel": "Prize value:",
+    "prizeNotePerAward": "per award",
+    "prizeNoteIndividual": "for the individual prize",
+    "prizeNoteTeam": "for the team prize",
+    "prizeOr": "Or",
+    "menuItems": {
+      "topTalent": "Top Talent",
+      "topProject": "Top Project",
+      "topProjectLeader": "Top Project\nLeader",
+      "bestManager": "Best Manager",
+      "signatureCreator": "Signature 2025\nCreator",
+      "mvp": "MVP"
+    },
+    "detailDescriptions": {
+      "topTalent": "The Top Talent award recognizes well-rounded individuals — those who consistently demonstrate strong technical expertise, outstanding performance, and a track record of delivering beyond expectations, valued by both customers and teammates. Willing to take on any task entrusted by the organization, they inspire and motivate their peers and have a positive influence across the team.",
+      "topProject": "The Top Project award recognizes the year's most outstanding projects — where scale, quality, and business impact converge. These projects deliver clear customer value and significant contributions to the organization's overall results, while exemplifying effective teamwork, execution discipline, and a culture of continuous improvement.",
+      "topProjectLeader": "The Top Project Leader award recognizes outstanding project leaders — leaders who can set direction, manage risk, and deliver projects to completion under the most challenging conditions. They create an environment in which team members reach their full potential, and serve as trusted connectors with customers and stakeholders.",
+      "bestManager": "The Best Manager award recognizes the year's most outstanding manager — leaders who develop their people, run the organization effectively, and cultivate a positive culture. They anchor their teams in pivotal moments and shape the next generation of Sunners.",
+      "signatureCreator": "The Signature award recognizes an individual or team who embodies the spirit Sun* aspires to in each season. For 2025, the Signature award honors the Creator — those with a proactive, perceptive mindset who see opportunity in challenge and lead with action. They quickly identify problems and deliver practical solutions that bring tangible value to projects, customers, or the organization. With a creator mindset characteristic of Sun*, they don't just respond positively to change — they actively shape new standards for how Sunners create value.",
+      "mvp": "The MVP — Most Valuable Person award recognizes the Sunner of the year. The MVP combines technical excellence, team spirit, and a positive influence; a role model who represents the kind of Sunner the organization strives to develop."
     }
   },
   "floatingWidget": {

@@ -104,6 +104,38 @@
     "mvp": {
       "name": "MVP",
       "description": "Vinh danh Sunner xuất sắc nhất – Most Valuable Person của năm."
+    },
+    "prizeAudience": {
+      "individual": "Cá nhân",
+      "team": "Tập thể",
+      "unit": "Đơn vị"
+    }
+  },
+  "awardsInformation": {
+    "skipToContent": "Bỏ qua đến nội dung chính",
+    "captionTop": "Sun* Annual Awards 2025",
+    "titleMain": "Hệ thống giải thưởng SAA 2025",
+    "prizeCountLabel": "Số lượng giải thưởng:",
+    "prizeValueLabel": "Giá trị giải thưởng:",
+    "prizeNotePerAward": "cho mỗi giải thưởng",
+    "prizeNoteIndividual": "cho giải cá nhân",
+    "prizeNoteTeam": "cho giải tập thể",
+    "prizeOr": "Hoặc",
+    "menuItems": {
+      "topTalent": "Top Talent",
+      "topProject": "Top Project",
+      "topProjectLeader": "Top Project\nLeader",
+      "bestManager": "Best Manager",
+      "signatureCreator": "Signature 2025\nCreator",
+      "mvp": "MVP"
+    },
+    "detailDescriptions": {
+      "topTalent": "Giải thưởng Top Talent vinh danh những cá nhân xuất sắc toàn diện – những người không ngừng khẳng định năng lực chuyên môn vững vàng, hiệu suất công việc vượt trội, luôn mang lại giá trị vượt kỳ vọng, được đánh giá cao bởi khách hàng và đồng đội. Với tinh thần sẵn sàng nhận mọi nhiệm vụ tổ chức giao phó, họ luôn là nguồn cảm hứng, thúc đẩy động lực và tạo ảnh hưởng tích cực đến cả tập thể.",
+      "topProject": "Giải thưởng Top Project vinh danh những dự án xuất sắc nhất năm – nơi quy mô, chất lượng và tác động kinh doanh hội tụ. Đây là những dự án mang lại giá trị rõ rệt cho khách hàng và đóng góp lớn vào kết quả chung của tổ chức, đồng thời là tấm gương về sự phối hợp đội nhóm hiệu quả, kỷ luật thực thi và tinh thần không ngừng cải tiến.",
+      "topProjectLeader": "Giải thưởng Top Project Leader vinh danh những người dẫn dắt dự án xuất sắc – những leader có khả năng định hướng chiến lược, quản trị rủi ro và đưa dự án về đích trong những điều kiện thử thách nhất. Họ kiến tạo môi trường để thành viên phát huy tối đa năng lực, đồng thời là cầu nối tin cậy với khách hàng và các bên liên quan.",
+      "bestManager": "Giải thưởng Best Manager vinh danh người quản lý xuất sắc nhất – những nhà lãnh đạo có khả năng phát triển con người, vận hành tổ chức hiệu quả và nuôi dưỡng văn hoá tích cực. Họ là điểm tựa cho đội ngũ trong những thời điểm then chốt và là người kiến tạo nên những thế hệ Sunner kế cận.",
+      "signatureCreator": "Giải thưởng Signature vinh danh cá nhân hoặc tập thể thể hiện tinh thần đặc trưng mà Sun* hướng tới trong từng thời kỳ. Trong năm 2025, giải thưởng Signature vinh danh Creator – cá nhân/tập thể mang tư duy chủ động và nhạy bén, luôn nhìn thấy cơ hội trong thách thức và tiên phong trong hành động. Họ là những người nhạy bén với vấn đề, nhanh chóng nhận diện và đưa ra những giải pháp thực tiễn, mang lại giá trị rõ rệt cho dự án, khách hàng hoặc tổ chức. Với tư duy kiến tạo và tinh thần “Creator” đặc trưng của Sun*, họ không chỉ phản ứng tích cực trước sự thay đổi mà còn chủ động tạo ra cải tiến, góp phần định hình chuẩn mực mới cho cách mà người Sun* tạo giá trị.",
+      "mvp": "Giải thưởng MVP – Most Valuable Person vinh danh Sunner xuất sắc nhất trong năm. MVP là người hội tụ đầy đủ năng lực chuyên môn, tinh thần đồng đội và ảnh hưởng tích cực; là tấm gương đại diện cho hình mẫu Sunner mà tổ chức luôn hướng tới."
     }
   },
   "floatingWidget": {

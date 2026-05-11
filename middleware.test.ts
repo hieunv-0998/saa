@@ -59,6 +59,13 @@ describe('middleware route guard', () => {
       const url = new URL(res.headers.get('location')!);
       expect(url.searchParams.get('next')).toBe('/dashboard/foo/bar');
     });
+
+    it('protects /awards (Awards Information page) for unauthenticated users', async () => {
+      const res = await middleware(makeRequest('/awards'));
+      const url = new URL(res.headers.get('location')!);
+      expect(url.pathname).toBe('/login');
+      expect(url.searchParams.get('next')).toBe('/awards');
+    });
   });
 
   describe('protected routes — authenticated → pass through', () => {

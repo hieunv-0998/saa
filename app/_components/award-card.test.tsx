@@ -13,6 +13,12 @@ const baseAward: Award = {
   nameOverlaySrc: '/assets/homepage/awards/top-talent-name.png',
   nameOverlayWidth: 222,
   nameOverlayHeight: 36,
+  prizeCount: 10,
+  prizeAudience: 'unit',
+  prizeTiers: [{ amount: 7_000_000, currency: 'VND', audience: 'unit' }],
+  layout: 'image-left',
+  displayOrder: 1,
+  hasAdditionalNotes: false,
 };
 
 function renderCard(award: Award) {
@@ -33,16 +39,16 @@ describe('AwardCard', () => {
     expect(screen.getByText('Details')).toBeInTheDocument();
   });
 
-  it('navigates to /awards-information#<slug> when slug is present', () => {
+  it('navigates to /awards#<slug> when slug is present', () => {
     renderCard(baseAward);
     const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('href', '/awards-information#top-talent');
+    expect(link).toHaveAttribute('href', '/awards#top-talent');
   });
 
-  it('falls back to /awards-information (no anchor) when slug is empty', () => {
+  it('falls back to /awards (no anchor) when slug is empty', () => {
     renderCard({ ...baseAward, slug: '' });
     const link = screen.getByRole('link');
-    expect(link).toHaveAttribute('href', '/awards-information');
+    expect(link).toHaveAttribute('href', '/awards');
   });
 
   it('applies the gold-glow shadow recipe inline (mix-blend-mode + box-shadow)', () => {

@@ -10,9 +10,12 @@ export type IconName =
   | 'arrow-up-right'
   | 'bell'
   | 'chevron-down'
+  | 'diamond'
   | 'flag-vn'
   | 'kudos-glyph'
+  | 'license'
   | 'pen'
+  | 'target'
   | 'user-profile';
 
 const ICON_REGISTRY: Record<IconName, { src: string; alt: string }> = {
@@ -28,6 +31,10 @@ const ICON_REGISTRY: Record<IconName, { src: string; alt: string }> = {
     src: '/assets/login/icons/chevron-down.svg',
     alt: '',
   },
+  diamond: {
+    src: '/assets/awards-information/icons/diamond.svg',
+    alt: '',
+  },
   'flag-vn': {
     src: '/assets/login/icons/flag-vn.svg',
     alt: '',
@@ -36,8 +43,16 @@ const ICON_REGISTRY: Record<IconName, { src: string; alt: string }> = {
     src: '/assets/homepage/icons/kudos-glyph.png',
     alt: '',
   },
+  license: {
+    src: '/assets/awards-information/icons/license.svg',
+    alt: '',
+  },
   pen: {
     src: '/assets/homepage/icons/pen.png',
+    alt: '',
+  },
+  target: {
+    src: '/assets/awards-information/icons/target.svg',
     alt: '',
   },
   'user-profile': {

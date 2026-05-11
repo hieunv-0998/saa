@@ -68,7 +68,7 @@ describe('Hero', () => {
     const aboutKudos = screen.getByRole('link', {
       name: new RegExp(en.homepage.hero.ctaKudos, 'i'),
     });
-    expect(aboutAwards).toHaveAttribute('href', '/awards-information');
+    expect(aboutAwards).toHaveAttribute('href', '/awards');
     expect(aboutKudos).toHaveAttribute('href', '/sun-kudos');
   });
 
