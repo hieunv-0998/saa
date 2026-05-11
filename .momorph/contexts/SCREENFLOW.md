@@ -27,7 +27,7 @@
 | 1 | Login | GzbNeVGJHz | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=662-14387 | discovered | screen_specs/login.md | `GET /auth/google`, `GET /auth/google/callback`, `GET /users/me` | Homepage SAA (post-login), Google OAuth (external) |
 | 2 | Homepage SAA | i87tDx10uM | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2167-9026 | discovered | screen_specs/homepage-saa.md | `GET /users/me`, `GET /event/config`, `GET /awards`, `GET /kudos/promo`, `GET /notifications/unread-count`, `GET /notifications`, `POST /auth/logout` | Awards Information, Sun* Kudos, Notification panel, Dropdown-profile, Tiêu chuẩn chung, Login (on sign-out) |
 | 3 | Hệ thống giải (Awards Information) | zFYDgyj_pD | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=313-8436 | implemented | screen_specs/he-thong-giai.md | Static config (`lib/content/awards.ts`); inherited auth + notifications APIs | Self (hash anchors per category), Sun* Kudos, Homepage SAA (header/footer), Tiêu chuẩn chung, Notification panel, Dropdown-profile |
-| 4 | Countdown — Prelaunch page | 8PJQswPZmU | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2268-35127 | discovered | [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md) | `GET /event/config` (or build-time env var) | None in-page; ops flag flip → Login / Homepage SAA |
+| 4 | Countdown — Prelaunch page | 8PJQswPZmU | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2268-35127 | implemented | [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md) | None — reads `NEXT_PUBLIC_EVENT_STARTS_AT` env var via `getEventConfig()` | `/coming-soon` route (shipped 2026-05-11); no in-page navigation; ops flag flip (still TBD) → Login / Homepage SAA |
 
 ---
 
@@ -207,6 +207,7 @@ flowchart LR
 | 2026-05-11 | Added Awards Information | Hệ thống giải (zFYDgyj_pD) | Long-scroll catalogue with sticky left rail of 6 menu items + 6 award entries (alternating image-left / image-right). Reuses shared Header / Footer / Kudos promo components. Hash anchors required (`/awards#top-talent` etc.) to honor Homepage card targets. |
 | 2026-05-11 | Implemented Awards Information | Hệ thống giải | Shipped at `/awards` under `app/(authenticated)/`. KudosPromo extracted to `components/promotions/`. Static config in `lib/content/awards.ts` extended with `prizeCount`, `prizeAudience`, `prizeTiers`, `layout`, `displayOrder`, `hasAdditionalNotes`. Helper hook `useScrollSpy` + `slug-whitelist` cover scroll-spy, hash sanitization, and reduced-motion. Auth gate verified via middleware test. 26 new tests; 281/281 suite passes. |
 | 2026-05-11 | Added Countdown — Prelaunch page | Countdown — Prelaunch page (8PJQswPZmU) | Pre-launch teaser frame with "Sự kiện sẽ bắt đầu sau" caption + DAYS/HOURS/MINUTES tiles. No header/footer/CTAs/email-capture. Public; gated above the app via env/middleware flag (TBD). Shares the same event-start datetime source as the Homepage countdown. Flow file: [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md). |
+| 2026-05-11 | Implemented Countdown — Prelaunch page | Countdown — Prelaunch page | Shipped at `/coming-soon`. Countdown component extracted to `components/countdown/` (shared with Homepage hero) and extended with `subtitle`, `liveRegion`, and `variant: 'hero' \| 'prelaunch'` props plus a `visibilitychange` resync in `subscribe()` (FR-003). New i18n keys `countdown.prelaunchCaption` and `countdown.liveRegionTemplate` in both bundles. Background image at `public/assets/countdown/images/background.png`. Middleware `PUBLIC_PATHS` opened for `/coming-soon`. Page does not import any auth code (FR-009). The PRELAUNCH_MODE gate is still a separate follow-up. |
 
 ---
 
@@ -214,8 +215,9 @@ flowchart LR
 
 - [x] Discover Awards Information screen (target of hero CTA, header/footer nav, all 6 award cards) — completed 2026-05-11
 - [x] Discover Countdown — Prelaunch page (pre-launch teaser gating the whole app) — completed 2026-05-11
-- [ ] Decide pre-launch gating mechanism (env flag vs `/event/config` flag vs middleware time check) and pre-launch route (`/` replacement vs `/coming-soon`)
-- [ ] Align Prelaunch countdown source with Homepage countdown (env var vs `/event/config`) so both screens read the same `eventStart`
+- [x] Decide pre-launch route — resolved to `/coming-soon` (2026-05-11; see `8PJQswPZmU-countdown-prelaunch/plan.md`)
+- [ ] Decide pre-launch gating mechanism (env flag vs `/event/config` flag vs middleware time check) — still open; the screen is shipped at `/coming-soon` but the gate's traffic-funneling logic is a separate follow-up
+- [x] Align Prelaunch countdown source with Homepage countdown — done; both screens read `NEXT_PUBLIC_EVENT_STARTS_AT` via the same `getEventConfig()` helper from `lib/content/event.ts`
 - [ ] Discover Sun* Kudos screen (target of hero CTA, header/footer nav, Kudos block CTA)
 - [ ] Discover Dropdown-profile (linked frame `721:5223`) for Profile / Sign out / Admin Dashboard
 - [ ] Discover Notification panel/drawer

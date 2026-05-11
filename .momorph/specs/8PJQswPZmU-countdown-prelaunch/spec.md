@@ -91,7 +91,7 @@ A user visits the SAA application during the pre-launch window. Whether they hav
 
 ### Edge Cases
 
-- `eventStart` is missing or malformed in the data source → render all tiles as `00` and log a client warning; do not show a broken UI or error state to users.
+- `eventStart` is missing or malformed in the data source → render all tiles as `--` placeholders (matching the Homepage countdown's existing fallback at `countdown.fallback`) and log a server-side warning; do not show a broken UI or error state to users.
 - Browser tab is left open for hours/days → tick handler MUST continue to update at minute cadence without leaking timers across remounts.
 - User's device clock is wrong → no special handling required; the displayed value reflects the device's notion of "now". (Server-time correction is a future enhancement — see Out of Scope.)
 - User opens the page in a tab they leave backgrounded → on `visibilitychange` back to visible, the countdown MUST resync to the correct value immediately (browsers throttle background timers).
@@ -146,14 +146,14 @@ See [SCREENFLOW.md](../../contexts/SCREENFLOW.md) for the full transition map.
 - **FR-004**: System MUST display each unit as exactly two digits, left-padded with `0` for single-digit values (e.g. `09`, `00`).
 - **FR-005**: System MUST clamp out-of-range or invalid computed values to `00` per the rules below:
 
-  | Unit | Valid display range | Render `00` when |
-  |------|---------------------|-------------------|
-  | DAYS | `00`–`99` *(behaviour for `> 99` is unspecified — see [OQ-1](#open-questions))* | computed < 1 day, negative, NaN |
-  | HOURS | `00`–`23` | computed value outside `0..23`, negative, NaN |
-  | MINUTES | `00`–`59` | computed value outside `0..59`, negative, NaN |
+  | Unit | Valid display range | Render `00` when (valid `eventStart`); `--` when |
+  |------|---------------------|--------------------------------------------------|
+  | DAYS | `00`–`99` *(behaviour for `> 99` is unspecified — see [OQ-1](#open-questions))* | computed < 1 day, negative, NaN; `--` when `eventStart` is missing/malformed (per FR-007) |
+  | HOURS | `00`–`23` | computed value outside `0..23`, negative, NaN; `--` when `eventStart` is missing/malformed |
+  | MINUTES | `00`–`59` | computed value outside `0..59`, negative, NaN; `--` when `eventStart` is missing/malformed |
 
 - **FR-006**: System MUST, once `eventStart` is reached or passed, freeze the display at `DAYS=00, HOURS=00, MINUTES=00` and stop further decrement updates (no negative values).
-- **FR-007**: System MUST treat a missing or malformed `eventStart` as `00 / 00 / 00` and SHOULD log a client-side warning. The UI MUST NOT show a broken or empty state.
+- **FR-007**: System MUST treat a missing or malformed `eventStart` as the same `--` placeholder used by the Homepage countdown component (consistency requirement; `<Countdown>` renders `--` per `countdown.fallback` when `targetMs` is `null`). It SHOULD log a server-side warning when reading malformed config. The UI MUST NOT show a broken or empty state — `--` is a deliberate placeholder, not a broken state.
 - **FR-008**: The screen MUST be display-only — there MUST be no interactive controls (no buttons, no inputs, no links) inside the prelaunch content area. The presence of any future interactive control requires a spec amendment.
 - **FR-009**: The screen MUST render the same DOM regardless of authentication state. The screen MUST NOT perform its own auth check or redirect (that is the gate's job — out of scope for this screen).
 - **FR-010**: Routing-level access behaviour (which routes redirect *to* this page, when the gate flips off, what happens to deep links once launched) is owned by the pre-launch gate. This screen MUST NOT duplicate that logic. See [SCREENFLOW.md](../../contexts/SCREENFLOW.md) for the gate's transitions.
@@ -222,7 +222,7 @@ The screen is purely client-rendered from a single config value. No mutating end
 ### Measurable Outcomes
 
 - **SC-001**: The DAYS / HOURS / MINUTES values shown on the prelaunch page match the homepage countdown ([i87tDx10uM-homepage-saa](../i87tDx10uM-homepage-saa/)) to within 1 minute at any sampled time during pre-launch.
-- **SC-002**: 100% of the *screen-applicable* test cases sourced from `get_frame_test_cases(8PJQswPZmU)` pass — i.e. the User Interface (GUI) and Normal_Others (FUNCTION) cases covering boundary values for DAYS < 1, HOURS ∈ {-1, 0, 23, 25}, MINUTES ∈ {-1, 0, 59, 60}, leading-zero padding, two-digit display, auto-update, and timer-reaches-zero. The four Access control and security test cases (`68d82c58`, `e6a59553`, `1c266552`, `17aa9e0d`) test the **gate**, not this screen, and are tracked against the gate's spec — they are explicitly out of scope for SC-002.
+- **SC-002**: 100% of the *screen-applicable* test cases sourced from `get_frame_test_cases(8PJQswPZmU)` pass — i.e. the User Interface (GUI) and Normal_Others (FUNCTION) cases covering boundary values for DAYS < 1, HOURS ∈ {-1, 0, 23, 25}, MINUTES ∈ {-1, 0, 59, 60}, leading-zero padding, two-digit display, auto-update, and timer-reaches-zero. The missing/malformed `eventStart` case renders `--` (not `00 / 00 / 00`) per FR-007. The four Access control and security test cases (`68d82c58`, `e6a59553`, `1c266552`, `17aa9e0d`) test the **gate**, not this screen, and are tracked against the gate's spec — they are explicitly out of scope for SC-002.
 - **SC-003**: First Contentful Paint < 1.5s and Cumulative Layout Shift < 0.1 on a throttled mid-tier mobile device (per TR-001).
 - **SC-004**: No JavaScript console errors are emitted during a 10-minute live observation of the page (no leaked intervals, no React state-update-on-unmounted-component warnings, no missing-key warnings, no malformed-date errors).
 - **SC-005**: Screen reader exposes a meaningful "X days, Y hours, Z minutes until SAA launches" announcement (verified manually with VoiceOver or NVDA).
@@ -259,9 +259,9 @@ These are flagged for the planner. None block authoring of `plan.md`, but severa
 
 - **OQ-1 (DAYS > 99 rendering)**: The DAYS tile is two digits per the design. Spec defers behaviour when `eventStart` is more than 99 days away. Resolution path: confirm the planned go-live date when this spec is consumed; if the gap to launch is ≤ 99 days the question is moot, otherwise decide (a) widen the tile to 3+ digits, (b) clamp the rendered value at `99`, or (c) freeze the page at `99` until the count crosses into the 99-day window. *Owner: product/design.*
 - **OQ-2 (Pre-launch gate mechanism)** — *out of scope for this screen, surfaced for planner awareness*: the gate that funnels traffic to this page may be implemented as (a) an env flag (`PRELAUNCH_MODE`), (b) a `/event/config` runtime flag, or (c) a pure `now >= eventStart` middleware check. Choice does not affect this screen's behaviour but affects the surrounding routing layer. *Owner: ops/backend.* See [screen.md](./screen.md).
-- **OQ-3 (Pre-launch route)** — *out of scope for this screen, surfaced for planner awareness*: does the prelaunch page sit at `/` (replacing Homepage SAA) or at a dedicated path (`/coming-soon`)? Either is compatible with this spec; the choice affects middleware and deep-link redirects, not the screen's rendering. *Owner: ops/frontend.* See [screen.md](./screen.md).
+- **OQ-3 (Pre-launch route)** — **RESOLVED to `/coming-soon`** (2026-05-11, per plan.md). The page is implemented at `/coming-soon` for this PR. If product later wants prelaunch at `/`, the gate's redirect logic (OQ-2) is the right place to handle that swap, not this page. See [screen.md](./screen.md).
 
-OQ-1 is the only one whose resolution can change the contents of this spec. OQ-2 and OQ-3 are listed here so the planner does not duplicate the open-question chase.
+OQ-1 is the only one whose resolution can change the contents of this spec. OQ-2 remains genuinely open; OQ-3 is resolved.
 
 ---
 
