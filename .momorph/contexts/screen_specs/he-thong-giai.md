@@ -39,7 +39,7 @@ Awards Information page — the canonical reference for the six SAA 2025 award c
 | Self (scroll to `#top-project`) | Left-rail menu "Top Project" | 313:8461 | High | Smooth-scroll to anchor `D.2` |
 | Self (scroll to `#top-project-leader`) | Left-rail menu "Top Project Leader" | 313:8462 | High | Smooth-scroll to anchor `D.3` |
 | Self (scroll to `#best-manager`) | Left-rail menu "Best Manager" | 313:8463 | High | Smooth-scroll to anchor `D.4` |
-| Self (scroll to `#signature-2025-creator`) | Left-rail menu "Signature 2025 Creator" | 313:8464 | High | Smooth-scroll to anchor `D.5` |
+| Self (scroll to `#signature-creator-2025`) | Left-rail menu "Signature 2025 Creator" | 313:8464 | High | Smooth-scroll to anchor `D.5` |
 | Self (scroll to `#mvp`) | Left-rail menu "MVP" | 313:8465 | High | Smooth-scroll to anchor `D.6` |
 | Sun* Kudos | Sun* Kudos promo block "Chi tiết" | 335:12023 (Group 380 / Frame 367) | High | Same promo component as Homepage |
 | Homepage SAA | Header logo | I313:8440;178:1033 | High | Standard header behavior |
@@ -56,7 +56,7 @@ Awards Information page — the canonical reference for the six SAA 2025 award c
 ### Navigation Rules
 
 - **Back behavior**: Standard browser back
-- **Deep link support**: Yes — `/awards` plus hashtag anchors per category (`#top-talent`, `#top-project`, `#top-project-leader`, `#best-manager`, `#signature-2025-creator`, `#mvp`). Page must auto-scroll to the matching section on mount when a hash is present. Note: the upstream test cases reference `/he-thong-giai` — those will need to be regenerated (or a server-side redirect alias added) once `/awards` is wired up.
+- **Deep link support**: Yes — `/awards` plus hashtag anchors per category (`#top-talent`, `#top-project`, `#top-project-leader`, `#best-manager`, `#signature-creator-2025`, `#mvp`). Page must auto-scroll to the matching section on mount when a hash is present. Note: the upstream test cases reference `/he-thong-giai` — those will need to be regenerated (or a server-side redirect alias added) once `/awards` is wired up.
 - **Auth required**: **Yes** — unauthenticated visitors are redirected to `/login` (test case ID-1). Header notification + account controls follow the same gating model as Homepage SAA
 - **Active section sync**: Scrolling updates the active menu item (Top Talent is the default/active state at top of page)
 
@@ -105,7 +105,7 @@ Awards Information page — the canonical reference for the six SAA 2025 award c
 │ │            │  │ D.4 Best Manager #best-manager (mirror) │     │
 │ │            │  │ ─────────────────────────────────────   │     │
 │ │            │  │ D.5 Signature 2025 Creator              │     │
-│ │            │  │     #signature-2025-creator             │     │
+│ │            │  │     #signature-creator-2025             │     │
 │ │            │  │ ─────────────────────────────────────   │     │
 │ │            │  │ D.6 MVP #mvp (mirror)                   │     │
 │ └───────────┘  └─────────────────────────────────────────┘     │

@@ -117,7 +117,7 @@ As a Sunner I want the standard SAA header and footer on the Awards Information 
 - **User keyboard-navigates the menu**: Each menu item is `<a href="#slug">`; pressing Enter triggers the same smooth-scroll + active-state update as a click. The hash routes via standard browser behavior (right-click "Open in new tab" yields a usable URL).
 - **Active state with reduced-motion preference**: The smooth-scroll falls back to an instant jump when the user has `prefers-reduced-motion: reduce`.
 - **Very short viewport (mobile landscape, where the sticky vertical rail would obscure the catalogue)**: The sticky menu collapses to a horizontal pill scroller pinned below the hero; behavior otherwise unchanged.
-- **Loading state**: While `/api/awards` is in flight, render skeleton placeholders for the six award blocks. The left-rail menu renders immediately because its labels come from `i18n/{locale}.json` and are not gated on the API.
+- **Loading state**: N/A — the award catalogue is a static import (`lib/content/awards.ts`), so the page renders synchronously. The left-rail menu and award blocks all appear at once.
 - **Concurrent menu clicks**: If the user clicks a second menu item while a smooth-scroll triggered by an earlier click is still in flight, cancel the in-flight scroll and start a new one targeting the most recent click. The scroll-spy active-state observer MUST remain disabled until the new smooth-scroll completes to avoid a flicker chain.
 - **Payload contains MORE than six awards (defensive)**: Render only the first six entries in `displayOrder`; log a warning to telemetry. This protects the hash-anchor contract — extra slugs would not match the i18n bundle.
 
@@ -147,7 +147,7 @@ As a Sunner I want the standard SAA header and footer on the Awards Information 
   - Direct URL (`/awards` or `/awards#<slug>`) — provided the user is authenticated.
 
 - **To** (internal):
-  - Self with hash change (`#top-talent`, `#top-project`, `#top-project-leader`, `#best-manager`, `#signature-2025-creator`, `#mvp`) via left-rail clicks.
+  - Self with hash change (`#top-talent`, `#top-project`, `#top-project-leader`, `#best-manager`, `#signature-creator-2025`, `#mvp`) via left-rail clicks.
 
 - **To** (cross-page):
   - Sun* Kudos — via the promo block "Chi tiết" or via header/footer "Sun* Kudos".
@@ -197,7 +197,7 @@ As a Sunner I want the standard SAA header and footer on the Awards Information 
 
 - **TR-001**: Initial load Largest Contentful Paint MUST be ≤ 2.5s on a 4G connection. The medal artwork and key visual MUST be served via `next/image` so that the framework handles layout-stable rendering automatically.
 - **TR-002**: Auth check MUST occur server-side via Supabase SSR before the page renders; client-side flashing of catalogue content for unauthenticated users is forbidden (per constitution §IV and FR-001).
-- **TR-003**: Award **structural data** (slug, prizeCount, prizeAudience, prizeTiers, medalImageUrl, layout, displayOrder, hasAdditionalNotes) MUST be sourced from a single backend endpoint (`/api/awards`). Award **display copy** (name, description, prize-audience labels, additional notes) MUST live in `i18n/{locale}.json` keyed by award `slug` (e.g. `awards.top-talent.name`, `awards.top-talent.description`). Strings MUST NOT be embedded in component source.
+- **TR-003**: Award **structural data** (slug, prizeCount, prizeAudience, prizeTiers, medalImageUrl, layout, displayOrder, hasAdditionalNotes) MUST come from the typed static catalogue `lib/content/awards.ts`. Award **display copy** (name, description, prize-audience labels, additional notes) MUST live in `lib/i18n/messages/{locale}.json` keyed by award `id` (e.g. `awards.topTalent.name`, `awards.topTalent.description`). Strings MUST NOT be embedded in component source.
 - **TR-004**: All in-page navigation MUST use anchors (`<a href="#slug">`) rather than synthetic `scroll-to` handlers, so that right-click / open-in-new-tab yields a working URL.
 - **TR-005**: Scroll-spy active-state syncing MUST use `IntersectionObserver` (not a `scroll` event listener) and be disabled while a programmatic smooth-scroll is in flight to avoid flicker.
 - **TR-006**: Page MUST render correctly at the mobile, tablet, and desktop viewport breakpoints defined in constitution §V (test case ID-3).
@@ -206,26 +206,25 @@ As a Sunner I want the standard SAA header and footer on the Awards Information 
 
 ### Key Entities
 
-> **Localized strings are NOT stored on these entities.** Per the decided i18n strategy (see TR-003), the backend / `/api/awards` endpoint returns only structural fields. All display copy (award name, description, prize-tier labels, additional notes) is resolved client-side from `i18n/{locale}.json`, keyed by award `slug` and field path.
+> **Localized strings are NOT stored on these entities.** Per the decided i18n strategy (see TR-003), the static catalogue in `lib/content/awards.ts` carries only structural fields. All display copy (award name, description, prize-tier labels, additional notes) is resolved at render time from `lib/i18n/messages/{locale}.json`, keyed by award `id` and field path.
 
-- **Award**: One of the six SAA 2025 awards. Fields:
-  - `id` (string, UUID) — stable identifier
-  - `slug` (string, enum of the six confirmed slugs: `top-talent`, `top-project`, `top-project-leader`, `best-manager`, `signature-2025-creator`, `mvp`) — used in hash anchors, Homepage card targets, and i18n lookup keys. Slugs are confirmed but may be renamed in the future; renames MUST ship with a server-side redirect from the old slug to the new slug so existing links do not break.
+- **Award**: One of the six SAA 2025 awards (static config in `lib/content/awards.ts`). Fields:
+  - `id` (string, enum: `'topTalent' | 'topProject' | 'topProjectLeader' | 'bestManager' | 'signatureCreator' | 'mvp'`) — stable identifier, mirrors the i18n bundle key
+  - `slug` (string, enum of the six confirmed slugs: `top-talent`, `top-project`, `top-project-leader`, `best-manager`, `signature-creator-2025`, `mvp`) — used in hash anchors, Homepage card targets, and i18n lookup keys. Slugs are confirmed but may be renamed in the future; renames MUST ship with a server-side redirect from the old slug to the new slug so existing links do not break.
   - `prizeCount` (integer ≥ 0) — number of prizes available
   - `prizeAudience` (enum: `individual` | `team` | `unit`) — subject classifier (maps to "Cá nhân" / "Tập thể" / "Đơn vị" in the i18n bundle)
   - `prizeTiers` (array of `PrizeTier`, length ≥ 1) — one or more prize amounts. Awards with a single tier (Top Talent, Top Project, Top Project Leader, Best Manager, MVP) have `prizeTiers.length === 1`; Signature 2025 - Creator has two tiers (individual + team).
   - `medalImageUrl` (string, URL) — circular medal artwork served via `next/image` at implementation time
   - `layout` (enum: `image-left` | `image-right`) — alternation across the catalogue
   - `displayOrder` (integer) — canonical position (1–6); the FE re-sorts by this field defensively so a mis-ordered payload still renders correctly
-  - `hasAdditionalNotes` (boolean) — when `true`, the FE looks up `awards.{slug}.additionalNotes` in the i18n bundle (currently only `signature-2025-creator`)
+  - `hasAdditionalNotes` (boolean) — when `true`, the FE looks up `awards.{id}.additionalNotes` in the i18n bundle (currently only `signatureCreator`)
 
 - **PrizeTier**: One prize-amount line on an award.
   - `amount` (integer ≥ 0) — prize amount in the smallest unit of `currency` (i.e. raw integer VND)
   - `currency` (enum: `VND`) — currency code; only `VND` is in scope, but the field is enumerated so future currencies can be added without a schema change
   - `audience` (enum: `individual` | `team` | `unit`) — who the tier targets. For single-tier awards, this matches `Award.prizeAudience`. For Signature 2025 - Creator, the two tiers differ (`individual` vs `team`).
 
-- **AwardsCatalogue**: Wrapper response from `/api/awards`.
-  - `awards` (array of `Award`, length === 6) — ordered by `displayOrder`. FE re-sorts defensively (see `Award.displayOrder` above).
+- **AWARDS catalogue**: `readonly Award[]` of length 6 exported from `lib/content/awards.ts`, ordered by `displayOrder`. FE re-sorts defensively at render time.
 
 ---
 
@@ -233,16 +232,14 @@ As a Sunner I want the standard SAA header and footer on the Awards Information 
 
 | Endpoint | Method | Purpose | Status |
 |----------|--------|---------|--------|
-| `/api/auth/session` (or Supabase SSR helper) | GET | Verify session before rendering | Predicted — exists in shared auth infra |
-| `/api/awards` | GET | Fetch the six award definitions (`AwardsCatalogue`) | Predicted — shared with Homepage SAA |
-| `/api/users/me` | GET | Resolve user role for auth-gated header affordances | Predicted — exists |
-| `/api/kudos/promo` | GET | Provide the promo block content (label, title, description, CTA href) | Predicted — same as Homepage SAA |
-| `/api/notifications/unread-count` | GET | Bell badge | Predicted — exists |
-| `/api/notifications` | GET | Notification list (on bell click) | Predicted — exists |
-| `/api/users/me/preferences` | PATCH | Persist locale preference (optional) | Predicted — same as Homepage SAA |
-| `/api/auth/logout` | POST | Account menu sign-out | Predicted — exists |
+| Supabase SSR `auth.getUser()` | — | Verify session before rendering | Existing helper in `lib/supabase/server.ts` |
+| `lib/content/awards.ts` (static import) | — | Award structural data | Existing; extended in Phase 1 of the plan |
+| `getProfileRole(userId)` | — | Resolve role for header affordances | Existing in `lib/auth/profile.ts` |
+| `getUnreadCount(userId)` | — | Bell badge count | Existing in `lib/notifications/repository.ts` |
+| `/api/notifications` | GET | Notification list (on bell click) | Inherited from Homepage |
+| `/api/auth/logout` | POST | Account menu sign-out | Inherited from Homepage |
 
-> No new endpoints are introduced by this page beyond what Homepage SAA already requires. The page is a new *consumer* of `/api/awards` with the same contract.
+> **No new API endpoints.** Award data is static config (per the no-backend-endpoint decision documented in the plan). The page is a Server Component that imports `AWARDS` directly.
 
 ---
 
@@ -274,8 +271,8 @@ As a Sunner I want the standard SAA header and footer on the Awards Information 
 ## Dependencies
 
 - [x] Constitution document exists (`.momorph/constitution.md`) — confirmed; this spec aligns with §I–§V
-- [ ] API specifications available (`.momorph/API.yml`) — `/api/awards` contract to be ratified via `momorph.apispecs`
-- [ ] Database design completed (`.momorph/database.sql`) — `award` table contract to be added during database design
+- [x] API specifications — N/A (no new API endpoints for this page)
+- [x] Database design — N/A (no new tables; awards stay as static config)
 - [x] Screen flow documented (`.momorph/contexts/SCREENFLOW.md`) — entry added 2026-05-11
 - [x] Screen-detail spec exists (`.momorph/contexts/screen_specs/he-thong-giai.md`) — created 2026-05-11
 - [ ] Shared Header / Footer / Kudos promo components implemented (carried over from Homepage SAA work) — should be ready before this page is implemented
@@ -287,7 +284,7 @@ As a Sunner I want the standard SAA header and footer on the Awards Information 
 ### Behavior-relevant observations from the design pass
 
 - **Two card-layout variants come from one component set** (`214:2647`). Implementation should treat `layout` as a per-award property rather than two different components.
-- **D.5 (Signature 2025 - Creator) is the structural outlier**: its content frame contains 7 sub-rows whereas D.1–D.4 and D.6 contain 5. The extra rows are where the per-individual vs per-team prize split is documented, which is why `Award.prizeTiers` is modeled as an array (length ≥ 1) — `signature-2025-creator` is the only award where `prizeTiers.length === 2`.
+- **D.5 (Signature 2025 - Creator) is the structural outlier**: its content frame contains 7 sub-rows whereas D.1–D.4 and D.6 contain 5. The extra rows are where the per-individual vs per-team prize split is documented, which is why `Award.prizeTiers` is modeled as an array (length ≥ 1) — `signature-creator-2025` is the only award where `prizeTiers.length === 2`.
 - **D.4 is labeled "Thông tin giải" in Figma but maps to Best Manager** by menu position. The design intent is Best Manager — confirmed by the test cases ("Best Manager: 01 Cá nhân, 10tr VNĐ" in ID-6). Implementation should rely on `slug` / `displayOrder`, not on the Figma frame name.
 - **Sun* Kudos promo is a shared component instance** (`335:11943`). Using the same component on this page and on Homepage means visual / copy parity comes for free if both pages render the same instance.
 
@@ -296,7 +293,7 @@ As a Sunner I want the standard SAA header and footer on the Awards Information 
 - **Canonical URL**: `/awards`. The upstream test cases (which reference `/he-thong-giai`) MUST be regenerated to match, or a server-side redirect from `/he-thong-giai` → `/awards` MUST be added before the test cases are re-run.
 - **Prize value shape**: structured `prizeTiers: PrizeTier[]` (amount + currency + audience), not a freeform string. See Key Entities.
 - **i18n strategy**: static `i18n/{locale}.json` files, keyed by slug. Backend returns only structural fields. See TR-003 and Key Entities.
-- **Slug stability**: the six current slugs (`top-talent`, `top-project`, `top-project-leader`, `best-manager`, `signature-2025-creator`, `mvp`) are the working contract. Future renames are permitted but MUST ship a server-side redirect from the old slug to the new slug so existing hash links (`/awards#<old-slug>`) keep working.
+- **Slug stability**: the six current slugs (`top-talent`, `top-project`, `top-project-leader`, `best-manager`, `signature-creator-2025`, `mvp`) are the working contract. Future renames are permitted but MUST ship a server-side redirect from the old slug to the new slug so existing hash links (`/awards#<old-slug>`) keep working.
 
 ### Remaining open questions
 
