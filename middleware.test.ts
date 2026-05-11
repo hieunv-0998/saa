@@ -28,7 +28,7 @@ beforeEach(() => {
 
 describe('middleware route guard', () => {
   describe('public routes', () => {
-    it.each(['/login', '/auth/callback'])(
+    it.each(['/login', '/auth/callback', '/coming-soon'])(
       '%s passes through for unauthenticated users',
       async (path) => {
         const res = await middleware(makeRequest(path));
