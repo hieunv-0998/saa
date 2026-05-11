@@ -9,7 +9,7 @@ import { Hero } from './_components/hero';
 import { RootFurtherIntro } from './_components/root-further-intro';
 import { AwardsHeader } from './_components/awards-header';
 import { AwardsGrid } from './_components/awards-grid';
-import { KudosPromo } from './_components/kudos-promo';
+import { KudosPromo } from '@/components/promotions/kudos-promo';
 
 // Homepage SAA (Figma frame 2167:9026)
 // Server Component — calls getUser() once and passes auth-derived props
