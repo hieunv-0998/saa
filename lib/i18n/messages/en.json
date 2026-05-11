@@ -153,7 +153,9 @@
     "days": "DAYS",
     "hours": "HOURS",
     "minutes": "MINUTES",
-    "fallback": "--"
+    "fallback": "--",
+    "prelaunchCaption": "The event starts in",
+    "liveRegionTemplate": "{days} days, {hours} hours, {minutes} minutes until the event starts"
   },
   "event": {
     "timeLabel": "Time:",

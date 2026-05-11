@@ -153,7 +153,9 @@
     "days": "DAYS",
     "hours": "HOURS",
     "minutes": "MINUTES",
-    "fallback": "--"
+    "fallback": "--",
+    "prelaunchCaption": "Sự kiện sẽ bắt đầu sau",
+    "liveRegionTemplate": "Còn {days} ngày, {hours} giờ, {minutes} phút trước khi sự kiện bắt đầu"
   },
   "event": {
     "timeLabel": "Thời gian:",

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Countdown } from './countdown';
+import { Countdown } from '@/components/countdown/countdown';
 import { ROUTES } from '@/lib/routes';
 import { getEventConfig } from '@/lib/content/event';
 
