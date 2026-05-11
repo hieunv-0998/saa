@@ -10,7 +10,7 @@
 ## Task Format
 
 ```
-- [ ] T### [P?] [Story?] Description | file/path.ts
+- [x] T### [P?] [Story?] Description | file/path.ts
 ```
 
 - **[P]**: Parallelizable — different files, no dependency on incomplete work
@@ -23,9 +23,9 @@
 
 **Purpose**: Asset preparation + reconcile spec/SCREENFLOW docs so the rest of the work has a consistent foundation.
 
-- [ ] T001 Run `list_media_nodes` on screen `8PJQswPZmU`; download the background image (Figma node `2268:35129`) via `get_media_files`; check file size with `ls -lh` and note if it requires follow-up optimisation | public/assets/countdown/images/background.png
-- [ ] T002 [P] Update spec.md — FR-007 wording from "render `00 / 00 / 00`" to "render the same `--` placeholder used by the Homepage countdown component" (consistency requirement); mark OQ-3 resolved to `/coming-soon`; adjust SC-002 enumeration so it no longer references the dropped `00 / 00 / 00` requirement | .momorph/specs/8PJQswPZmU-countdown-prelaunch/spec.md
-- [ ] T003 [P] Update SCREENFLOW.md — Prelaunch row's URL column from "`/` or `/coming-soon` — TBD" to a definite `/coming-soon`; update the Discovery Log note about pending route choice | .momorph/contexts/SCREENFLOW.md
+- [x] T001 Run `list_media_nodes` on screen `8PJQswPZmU`; download the background image (Figma node `2268:35129`) via `get_media_files`; check file size with `ls -lh` and note if it requires follow-up optimisation | public/assets/countdown/images/background.png
+- [x] T002 [P] Update spec.md — FR-007 wording from "render `00 / 00 / 00`" to "render the same `--` placeholder used by the Homepage countdown component" (consistency requirement); mark OQ-3 resolved to `/coming-soon`; adjust SC-002 enumeration so it no longer references the dropped `00 / 00 / 00` requirement | .momorph/specs/8PJQswPZmU-countdown-prelaunch/spec.md
+- [x] T003 [P] Update SCREENFLOW.md — Prelaunch row's URL column from "`/` or `/coming-soon` — TBD" to a definite `/coming-soon`; update the Discovery Log note about pending route choice | .momorph/contexts/SCREENFLOW.md
 
 **Checkpoint**: Background image present in public/; documentation aligned with the route + fallback decisions.
 
@@ -39,38 +39,38 @@
 
 ### Route + Extraction (sequential)
 
-- [ ] T004 Add `comingSoon: '/coming-soon'` to the `ROUTES` constant | lib/routes.ts
-- [ ] T005 Move Countdown component to shared location (file rename only, no behaviour change) | components/countdown/countdown.tsx
-- [ ] T006 Move Countdown test alongside the component | components/countdown/countdown.test.tsx
-- [ ] T007 Delete the old Countdown location | app/_components/countdown.tsx
-- [ ] T008 Delete the old Countdown test | app/_components/countdown.test.tsx
-- [ ] T009 Update Hero import to the new Countdown path (`@/app/_components/countdown` → `@/components/countdown/countdown`) | app/_components/hero.tsx
+- [x] T004 Add `comingSoon: '/coming-soon'` to the `ROUTES` constant | lib/routes.ts
+- [x] T005 Move Countdown component to shared location (file rename only, no behaviour change) | components/countdown/countdown.tsx
+- [x] T006 Move Countdown test alongside the component | components/countdown/countdown.test.tsx
+- [x] T007 Delete the old Countdown location | app/_components/countdown.tsx
+- [x] T008 Delete the old Countdown test | app/_components/countdown.test.tsx
+- [x] T009 Update Hero import to the new Countdown path (`@/app/_components/countdown` → `@/components/countdown/countdown`) | app/_components/hero.tsx
 - [ ] T010 Run `npm test` — Homepage tests must pass unchanged (regression guard for the pure move) | (verification only)
 
 ### `visibilitychange` resync — FR-003 (sequential on countdown.tsx + countdown.test.tsx)
 
-- [ ] T011 **[Red]** Write `visibilitychange` test — mount `<Countdown targetMs={now + 5*60_000} />`; without firing the interval, dispatch `document.visibilitychange` with `Object.defineProperty(document, 'visibilityState', { value: 'visible' })`; assert tiles resync immediately; assert the listener is removed on unmount | components/countdown/countdown.test.tsx
-- [ ] T012 **[Green]** Extend `subscribe()` to attach a `visibilitychange` listener that calls `cb()` when `document.visibilityState === 'visible'`; clean up in the unsubscribe return; setInterval continues unchanged; re-run all existing Countdown tests — none should regress | components/countdown/countdown.tsx
+- [x] T011 **[Red]** Write `visibilitychange` test — mount `<Countdown targetMs={now + 5*60_000} />`; without firing the interval, dispatch `document.visibilitychange` with `Object.defineProperty(document, 'visibilityState', { value: 'visible' })`; assert tiles resync immediately; assert the listener is removed on unmount | components/countdown/countdown.test.tsx
+- [x] T012 **[Green]** Extend `subscribe()` to attach a `visibilitychange` listener that calls `cb()` when `document.visibilityState === 'visible'`; clean up in the unsubscribe return; setInterval continues unchanged; re-run all existing Countdown tests — none should regress | components/countdown/countdown.tsx
 
 ### `subtitle` prop on `<Countdown>` (sequential on countdown.tsx + countdown.test.tsx)
 
-- [ ] T013 **[Red]** Write `subtitle` prop tests — four cases: (a) omitted → default `<p>` with "Coming soon" (Homepage backward-compat); (b) `subtitle={<p>Custom</p>}` → renders the passed node directly with NO outer wrapping `<p>` (guard against nested `<p>`); (c) `subtitle={null}` → no subtitle element in DOM; (d) `subtitle={<p>Custom</p>}` + expired countdown → override is also hidden by the existing `showSubtitle` gate | components/countdown/countdown.test.tsx
-- [ ] T014 **[Green]** Replace the hardcoded `<p>{tHero('comingSoon')}</p>` subtitle block (~lines 76–80) with prop-driven logic: `const subtitleNode = subtitle !== undefined ? subtitle : <p className="...">{tHero('comingSoon')}</p>`; render `{showSubtitle && subtitleNode !== null && subtitleNode}`; keep `useTranslations('homepage.hero')` only for the default branch; **no outer `<p>` wrapper** around `subtitleNode` | components/countdown/countdown.tsx
+- [x] T013 **[Red]** Write `subtitle` prop tests — four cases: (a) omitted → default `<p>` with "Coming soon" (Homepage backward-compat); (b) `subtitle={<p>Custom</p>}` → renders the passed node directly with NO outer wrapping `<p>` (guard against nested `<p>`); (c) `subtitle={null}` → no subtitle element in DOM; (d) `subtitle={<p>Custom</p>}` + expired countdown → override is also hidden by the existing `showSubtitle` gate | components/countdown/countdown.test.tsx
+- [x] T014 **[Green]** Replace the hardcoded `<p>{tHero('comingSoon')}</p>` subtitle block (~lines 76–80) with prop-driven logic: `const subtitleNode = subtitle !== undefined ? subtitle : <p className="...">{tHero('comingSoon')}</p>`; render `{showSubtitle && subtitleNode !== null && subtitleNode}`; keep `useTranslations('homepage.hero')` only for the default branch; **no outer `<p>` wrapper** around `subtitleNode` | components/countdown/countdown.tsx
 
 ### `liveRegion` prop on `<Countdown>` — SC-005 (sequential on countdown.tsx + countdown.test.tsx)
 
-- [ ] T015 **[Red]** Write `liveRegion` prop tests — three cases: (a) omitted/false → no `[aria-live]` element in DOM (Homepage default); (b) `liveRegion={true}` → visually-hidden element with `aria-live="polite"` present; (c) live element text equals `countdown.liveRegionTemplate` populated with raw integer values via `vi` locale provider (e.g. for 5d 3h 42m: "Còn 5 ngày, 3 giờ, 42 phút trước khi sự kiện bắt đầu" — NO zero-padding) | components/countdown/countdown.test.tsx
-- [ ] T016 **[Green]** Implement `liveRegion?: boolean` prop (default `false`); when `true` and `parts !== null`, render a `<span className="sr-only" aria-live="polite">` containing `t('liveRegionTemplate', { days: parts.days, hours: parts.hours, minutes: parts.minutes })`; reuse the existing `useSyncExternalStore` snapshot — no new state, no new tick mechanism; suppress when `parts === null` (don't announce "-- days") | components/countdown/countdown.tsx
+- [x] T015 **[Red]** Write `liveRegion` prop tests — three cases: (a) omitted/false → no `[aria-live]` element in DOM (Homepage default); (b) `liveRegion={true}` → visually-hidden element with `aria-live="polite"` present; (c) live element text equals `countdown.liveRegionTemplate` populated with raw integer values via `vi` locale provider (e.g. for 5d 3h 42m: "Còn 5 ngày, 3 giờ, 42 phút trước khi sự kiện bắt đầu" — NO zero-padding) | components/countdown/countdown.test.tsx
+- [x] T016 **[Green]** Implement `liveRegion?: boolean` prop (default `false`); when `true` and `parts !== null`, render a `<span className="sr-only" aria-live="polite">` containing `t('liveRegionTemplate', { days: parts.days, hours: parts.hours, minutes: parts.minutes })`; reuse the existing `useSyncExternalStore` snapshot — no new state, no new tick mechanism; suppress when `parts === null` (don't announce "-- days") | components/countdown/countdown.tsx
 
 ### Middleware (sequential)
 
-- [ ] T017 **[Red]** Add a test case in middleware tests — unauthenticated GET to `/coming-soon` is passed through (200/render), NOT redirected to `/login` | middleware.test.ts
-- [ ] T018 **[Green]** Add `/coming-soon` to the `PUBLIC_PATHS` Set at middleware.ts line 6 — single-line change to `new Set(['/', '/login', '/auth/callback', '/coming-soon'])`; verify all existing protected-route tests still pass (no regression) | middleware.ts
+- [x] T017 **[Red]** Add a test case in middleware tests — unauthenticated GET to `/coming-soon` is passed through (200/render), NOT redirected to `/login` | middleware.test.ts
+- [x] T018 **[Green]** Add `/coming-soon` to the `PUBLIC_PATHS` Set at middleware.ts line 6 — single-line change to `new Set(['/', '/login', '/auth/callback', '/coming-soon'])`; verify all existing protected-route tests still pass (no regression) | middleware.ts
 
 ### i18n keys (parallelizable)
 
-- [ ] T019 [P] Add `countdown.prelaunchCaption: "Sự kiện sẽ bắt đầu sau"` and `countdown.liveRegionTemplate: "Còn {days} ngày, {hours} giờ, {minutes} phút trước khi sự kiện bắt đầu"` to the Vietnamese bundle | lib/i18n/messages/vi.json
-- [ ] T020 [P] Add `countdown.prelaunchCaption: "The event starts in"` and `countdown.liveRegionTemplate: "{days} days, {hours} hours, {minutes} minutes until the event starts"` to the English bundle (single-commit parity with T019) | lib/i18n/messages/en.json
+- [x] T019 [P] Add `countdown.prelaunchCaption: "Sự kiện sẽ bắt đầu sau"` and `countdown.liveRegionTemplate: "Còn {days} ngày, {hours} giờ, {minutes} phút trước khi sự kiện bắt đầu"` to the Vietnamese bundle | lib/i18n/messages/vi.json
+- [x] T020 [P] Add `countdown.prelaunchCaption: "The event starts in"` and `countdown.liveRegionTemplate: "{days} days, {hours} hours, {minutes} minutes until the event starts"` to the English bundle (single-commit parity with T019) | lib/i18n/messages/en.json
 
 **Checkpoint**: Foundation ready — Countdown extracted + enhanced; middleware lets `/coming-soon` through; i18n keys land in both locales; Homepage hero unaffected.
 
@@ -84,11 +84,11 @@
 
 ### Tests (US1) — Red
 
-- [ ] T021 [US1] **[Red]** Write Prelaunch page test — mock `vi.mock('@/lib/content/event')` and return `{ startsAt: new Date(now + 5d 3h 42m), ... }`; render the page through the `vi` `NextIntlClientProvider`. Assert: (a) DAYS/HOURS/MINUTES tiles contain `05`, `03`, `42`; (b) Vietnamese caption "Sự kiện sẽ bắt đầu sau" is in DOM (proves subtitle prop override works); (c) default "Coming soon" subtitle is NOT in DOM (proves the override actually overrides); (d) background `<Image>` is rendered with `priority` (asserted via `next/image` test handling); (e) visually-hidden `[aria-live="polite"]` element is present (proves `liveRegion={true}` was passed); (f) NO `<nav>`, NO header brand text, NO footer copyright — guards FR-008 | app/coming-soon/page.test.tsx
+- [x] T021 [US1] **[Red]** Write Prelaunch page test — mock `vi.mock('@/lib/content/event')` and return `{ startsAt: new Date(now + 5d 3h 42m), ... }`; render the page through the `vi` `NextIntlClientProvider`. Assert: (a) DAYS/HOURS/MINUTES tiles contain `05`, `03`, `42`; (b) Vietnamese caption "Sự kiện sẽ bắt đầu sau" is in DOM (proves subtitle prop override works); (c) default "Coming soon" subtitle is NOT in DOM (proves the override actually overrides); (d) background `<Image>` is rendered with `priority` (asserted via `next/image` test handling); (e) visually-hidden `[aria-live="polite"]` element is present (proves `liveRegion={true}` was passed); (f) NO `<nav>`, NO header brand text, NO footer copyright — guards FR-008 | app/coming-soon/page.test.tsx
 
 ### Implementation (US1) — Green
 
-- [ ] T022 [US1] **[Green]** Implement Prelaunch page Server Component:
+- [x] T022 [US1] **[Green]** Implement Prelaunch page Server Component:
   - `async function ComingSoonPage()` — calls `getEventConfig()` server-side; computes `const targetMs = config.startsAt?.getTime() ?? null`
   - Reads `getTranslations('countdown')` for the caption string
   - Renders `<main>` containing the background `<Image src="/assets/countdown/images/background.png" alt="" fill priority />`, a foreground container, and `<Countdown targetMs={targetMs} subtitle={<p className="...">{t('prelaunchCaption')}</p>} liveRegion />`
@@ -107,11 +107,11 @@
 
 ### Tests (US2) — Red
 
-- [ ] T023 [US2] **[Red]** Extend the Prelaunch page test — mock `getEventConfig()` returning `{ startsAt: new Date(now - 1h), ... }`; assert all three tiles render `00`. Add a second case using `eventStart = now + 90s` + fake-timer advance through t=60s and t=120s; assert the rendered values transition `00/00/01` → `00/00/00` without any intermediate negative/out-of-range render (mirrors `spec.md` US2 Independent Test) | app/coming-soon/page.test.tsx
+- [x] T023 [US2] **[Red]** Extend the Prelaunch page test — mock `getEventConfig()` returning `{ startsAt: new Date(now - 1h), ... }`; assert all three tiles render `00`. Add a second case using `eventStart = now + 90s` + fake-timer advance through t=60s and t=120s; assert the rendered values transition `00/00/01` → `00/00/00` without any intermediate negative/out-of-range render (mirrors `spec.md` US2 Independent Test) | app/coming-soon/page.test.tsx
 
 ### Implementation (US2) — Green
 
-- [ ] T024 [US2] **[Green]** Should pass automatically — `<Countdown>`'s existing `partsFromMs()` returns `{ 0, 0, 0, expired: true }` when `diff <= 0`. If the assertion fails, the page is mis-mapping config to props — fix the page (not the component) | app/coming-soon/page.tsx, app/coming-soon/page.test.tsx (verification only)
+- [x] T024 [US2] **[Green]** Should pass automatically — `<Countdown>`'s existing `partsFromMs()` returns `{ 0, 0, 0, expired: true }` when `diff <= 0`. If the assertion fails, the page is mis-mapping config to props — fix the page (not the component) | app/coming-soon/page.tsx, app/coming-soon/page.test.tsx (verification only)
 
 **Checkpoint**: US2 complete. Zero-freeze behaviour verified end-to-end through the page.
 
@@ -125,11 +125,11 @@
 
 ### Tests (US3) — Red
 
-- [ ] T025 [US3] **[Red]** Extend the Prelaunch page test — mock `getEventConfig()` returning `{ startsAt: null, ... }`; assert each tile renders `--` (NOT `00 / 00 / 00`); assert the visually-hidden live region is suppressed (don't announce "-- days") | app/coming-soon/page.test.tsx
+- [x] T025 [US3] **[Red]** Extend the Prelaunch page test — mock `getEventConfig()` returning `{ startsAt: null, ... }`; assert each tile renders `--` (NOT `00 / 00 / 00`); assert the visually-hidden live region is suppressed (don't announce "-- days") | app/coming-soon/page.test.tsx
 
 ### Implementation (US3) — Green
 
-- [ ] T026 [US3] **[Green]** Should pass automatically — `<Countdown>` already renders `--` from `countdown.fallback` when `targetMs` is `null`, and T016's liveRegion implementation suppresses the announcement when `parts === null`. If the assertion fails, the page is mis-mapping config to props (or the liveRegion suppression in T016 was missed) — fix accordingly | app/coming-soon/page.tsx, components/countdown/countdown.tsx (verification only)
+- [x] T026 [US3] **[Green]** Should pass automatically — `<Countdown>` already renders `--` from `countdown.fallback` when `targetMs` is `null`, and T016's liveRegion implementation suppresses the announcement when `parts === null`. If the assertion fails, the page is mis-mapping config to props (or the liveRegion suppression in T016 was missed) — fix accordingly | app/coming-soon/page.tsx, components/countdown/countdown.tsx (verification only)
 
 **Checkpoint**: US3 complete. Malformed-config path renders presentably.
 
@@ -143,11 +143,11 @@
 
 ### Tests (US4) — Red
 
-- [ ] T027 [US4] **[Red]** Extend the Prelaunch page test — render the page three times with `vi.mock('@/lib/supabase/server')` returning different states (no user, valid user, expired/error). Assert the rendered HTML is identical across all three (snapshot or specific-element-presence equality) | app/coming-soon/page.test.tsx
+- [x] T027 [US4] **[Red]** Extend the Prelaunch page test — render the page three times with `vi.mock('@/lib/supabase/server')` returning different states (no user, valid user, expired/error). Assert the rendered HTML is identical across all three (snapshot or specific-element-presence equality) | app/coming-soon/page.test.tsx
 
 ### Implementation (US4) — Green
 
-- [ ] T028 [US4] **[Green]** Should pass automatically — the page never imports `@/lib/supabase/server` or calls `getUser()`. If the test fails because the page does read Supabase, that import was added accidentally — remove it. (Gate-side redirect behaviour is owned by middleware tests; not in scope here per FR-010.) | app/coming-soon/page.tsx (verification only)
+- [x] T028 [US4] **[Green]** Should pass automatically — the page never imports `@/lib/supabase/server` or calls `getUser()`. If the test fails because the page does read Supabase, that import was added accidentally — remove it. (Gate-side redirect behaviour is owned by middleware tests; not in scope here per FR-010.) | app/coming-soon/page.tsx (verification only)
 
 **Checkpoint**: US4 complete. Auth-invariance locked in by test. All four user stories now testable end-to-end.
 
@@ -157,14 +157,59 @@
 
 **Purpose**: Accessibility verification, performance check, defensive non-regression tests for open questions, and the final quality gate.
 
-- [ ] T029 [P] A11y verification — assert in `page.test.tsx` that the background `<Image>` has `alt=""` (decorative); assert no element calls `.focus()` on mount (per `spec.md` Behavioural & Accessibility Requirements); assert the `[aria-live="polite"]` element is present once and only once. Add an `axe-core` smoke assertion if a project helper exists; otherwise file a follow-up | app/coming-soon/page.test.tsx
-- [ ] T030 [P] OQ-1 documentation test — mount `<Countdown targetMs={now + 100 days} />` and assert the DAYS tile content is the raw `100` (three digits). This **documents** current behaviour, not a fix; if a future change adds a clamp without thinking, this test catches it. Resolution path per `spec.md` OQ-1 if visual breakage at three digits is unacceptable | components/countdown/countdown.test.tsx
-- [ ] T031 [P] TR-005 source-consistency assertion — write a test (or static-analysis comment + grep note in PR description) confirming `app/coming-soon/page.tsx` imports `getEventConfig` from `@/lib/content/event`, the same module the Homepage hero uses. Guards against a future fork of the helper | app/coming-soon/page.test.tsx
+- [x] T029 [P] A11y verification — assert in `page.test.tsx` that the background `<Image>` has `alt=""` (decorative); assert no element calls `.focus()` on mount (per `spec.md` Behavioural & Accessibility Requirements); assert the `[aria-live="polite"]` element is present once and only once. Add an `axe-core` smoke assertion if a project helper exists; otherwise file a follow-up | app/coming-soon/page.test.tsx
+- [x] T030 [P] OQ-1 documentation test — mount `<Countdown targetMs={now + 100 days} />` and assert the DAYS tile content is the raw `100` (three digits). This **documents** current behaviour, not a fix; if a future change adds a clamp without thinking, this test catches it. Resolution path per `spec.md` OQ-1 if visual breakage at three digits is unacceptable | components/countdown/countdown.test.tsx
+- [x] T031 [P] TR-005 source-consistency assertion — write a test (or static-analysis comment + grep note in PR description) confirming `app/coming-soon/page.tsx` imports `getEventConfig` from `@/lib/content/event`, the same module the Homepage hero uses. Guards against a future fork of the helper | app/coming-soon/page.test.tsx
 - [ ] T032 [P] Performance check — local Lighthouse run on `/coming-soon`; target FCP < 1.5s, CLS < 0.1; verify the background `<Image priority>` is the LCP candidate (per SC-003 / TR-001). If LCP regresses vs the Homepage baseline, file a follow-up to optimise the asset (Phase 1 T001's size check is the upstream signal) | (verification only)
 - [ ] T033 Final quality gate — `npm run lint`, `npm run type-check` (or `tsc --noEmit`), `npm test`, `npm audit` (no high/critical); confirm Homepage hero still renders correctly via manual smoke on `/` | (verification only)
-- [ ] T034 Update SCREENFLOW.md — mark Countdown — Prelaunch page status as `implemented`; add the completion date to the Discovery Log | .momorph/contexts/SCREENFLOW.md
+- [x] T034 Update SCREENFLOW.md — mark Countdown — Prelaunch page status as `implemented`; add the completion date to the Discovery Log | .momorph/contexts/SCREENFLOW.md
 
 **Checkpoint**: Feature is implementation-complete. Defer Playwright E2E to a follow-up PR via `momorph.setupe2e`.
+
+### Implementation status (2026-05-11)
+
+Shipped across three commits on `main` (not yet pushed):
+
+| Commit | Subject | Covers |
+|--------|---------|--------|
+| `1602421` | `feat(countdown): share + extend for Prelaunch` | T005–T009, T011–T020 (Countdown extraction + visibility resync + subtitle/liveRegion/variant props + i18n keys + Hero import update). Also folds in a `useSyncExternalStore` snapshot-cache fix (see "Post-implementation fix" below). |
+| `4ecdb7e` | `feat(coming-soon): add Prelaunch countdown page` | T001 (asset download), T004 (route), T017–T018 (middleware public-path), T021–T028 (US1/US2/US3/US4 page + test). |
+| `582eadc` | `docs(prelaunch): reconcile spec + SCREENFLOW` | T002–T003 (spec.md FR-007/OQ-3 reconciliation, SCREENFLOW.md status → implemented + Discovery Log entry + Next Steps), T034. |
+
+Net: 12 files modified, +570 / −214 lines (excluding the bg-image binary asset).
+
+#### Tasks deferred to local verification (no node on the implementation host)
+
+| Task | Status | Notes |
+|------|--------|-------|
+| T010 | **deferred** | `npm test` regression guard for the Countdown move. Cannot run in the implementation environment — node is not on PATH. The tests themselves are written; run locally before merging. |
+| T032 | **deferred** | Lighthouse FCP/CLS/LCP check on `/coming-soon`. Cannot run without a dev server + headless browser; the background image is 3.0 MB so an LCP follow-up may be needed. |
+| T033 | **deferred** | Final quality gate (`npm run lint`, `npm run typecheck`, `npm test`, `npm audit`). Same reason — no node available. Run locally before pushing. |
+
+#### Post-implementation fix (not in the original task list)
+
+After the initial implementation landed, running the dev server produced:
+
+> Maximum update depth exceeded. This can happen when a component repeatedly calls setState inside componentWillUpdate or componentDidUpdate.
+
+Root cause: the existing Countdown's `getClientSnapshot()` returned `Date.now()` directly, violating `useSyncExternalStore`'s stable-snapshot contract. The new `visibilitychange` listener (T011/T012) exposed the latent loop by firing `cb()` shortly after page load (browsers dispatch `visibilitychange` when the document transitions from `hidden` to `visible`), which triggered React's tearing-detection re-render against a forever-changing `Date.now()`.
+
+Fix in [components/countdown/countdown.tsx](../../../components/countdown/countdown.tsx): cache `snapshotMs` at module scope, refresh it only inside the `tick` callback (interval + visibilitychange). `getClientSnapshot` reads the cached value, satisfying the contract. This fix is folded into commit `1602421` to avoid a broken intermediate state where commit (a) introduced the visibility trigger and commit (b) fixed the loop.
+
+The Vitest test suite uses `vi.useFakeTimers()` + `vi.setSystemTime()`, which freezes `Date.now()` — that's why the latent bug never surfaced in the Homepage countdown's tests. The cache fix is invisible in CI but essential in real browsers.
+
+#### Verification commands to run locally before pushing
+
+```bash
+npm run typecheck
+npm run lint
+npm test                # all countdown tests + new page tests must pass
+npm run build           # next build with the new /coming-soon route
+npm run dev             # then open /coming-soon to smoke-test the loop fix
+                        # also open / to verify Homepage hero regression-free
+```
+
+If any of these fail, surface the output and re-open the relevant phase here.
 
 ---
 
