@@ -26,7 +26,7 @@
 |---|-------------|----------|------------|--------|-------------|----------------|----------------|
 | 1 | Login | GzbNeVGJHz | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=662-14387 | discovered | screen_specs/login.md | `GET /auth/google`, `GET /auth/google/callback`, `GET /users/me` | Homepage SAA (post-login), Google OAuth (external) |
 | 2 | Homepage SAA | i87tDx10uM | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2167-9026 | discovered | screen_specs/homepage-saa.md | `GET /users/me`, `GET /event/config`, `GET /awards`, `GET /kudos/promo`, `GET /notifications/unread-count`, `GET /notifications`, `POST /auth/logout` | Awards Information, Sun* Kudos, Notification panel, Dropdown-profile, Tiêu chuẩn chung, Login (on sign-out) |
-| 3 | Hệ thống giải (Awards Information) | zFYDgyj_pD | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=313-8436 | discovered | screen_specs/he-thong-giai.md | `GET /users/me`, `GET /awards`, `GET /kudos/promo`, `GET /notifications/unread-count`, `GET /notifications`, `POST /auth/logout` | Self (hash anchors per category), Sun* Kudos, Homepage SAA (header/footer), Tiêu chuẩn chung, Notification panel, Dropdown-profile |
+| 3 | Hệ thống giải (Awards Information) | zFYDgyj_pD | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=313-8436 | implemented | screen_specs/he-thong-giai.md | Static config (`lib/content/awards.ts`); inherited auth + notifications APIs | Self (hash anchors per category), Sun* Kudos, Homepage SAA (header/footer), Tiêu chuẩn chung, Notification panel, Dropdown-profile |
 
 ---
 
@@ -190,6 +190,7 @@ flowchart LR
 | 2026-05-06 | Initial discovery | Login | Google SSO only; Vietnamese copy; key visual + footer |
 | 2026-05-07 | Added Homepage SAA | Homepage SAA | Authenticated landing; hero + countdown + 6 award cards + Kudos promo + floating widget; primary fan-out to Awards Information and Sun* Kudos (both not yet in scope) |
 | 2026-05-11 | Added Awards Information | Hệ thống giải (zFYDgyj_pD) | Long-scroll catalogue with sticky left rail of 6 menu items + 6 award entries (alternating image-left / image-right). Reuses shared Header / Footer / Kudos promo components. Hash anchors required (`/awards#top-talent` etc.) to honor Homepage card targets. |
+| 2026-05-11 | Implemented Awards Information | Hệ thống giải | Shipped at `/awards` under `app/(authenticated)/`. KudosPromo extracted to `components/promotions/`. Static config in `lib/content/awards.ts` extended with `prizeCount`, `prizeAudience`, `prizeTiers`, `layout`, `displayOrder`, `hasAdditionalNotes`. Helper hook `useScrollSpy` + `slug-whitelist` cover scroll-spy, hash sanitization, and reduced-motion. Auth gate verified via middleware test. 26 new tests; 281/281 suite passes. |
 
 ---
 
