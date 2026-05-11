@@ -5,7 +5,7 @@
 - **Figma File Key**: 9ypp4enmFmdK3YAFJLIu6C
 - **Figma URL**: https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C
 - **Created**: 2026-05-06
-- **Last Updated**: 2026-05-07
+- **Last Updated**: 2026-05-11
 
 ---
 
@@ -13,9 +13,9 @@
 
 | Metric | Count |
 |--------|-------|
-| Total Screens | 2 (in scope so far) |
-| Discovered | 2 |
-| Remaining | TBD (Awards Information, Sun* Kudos, Profile, Notifications, Tiêu chuẩn chung, Admin Dashboard) |
+| Total Screens | 3 (in scope so far) |
+| Discovered | 3 |
+| Remaining | TBD (Sun* Kudos, Dropdown-profile, Notification panel, Tiêu chuẩn chung, Admin Dashboard) |
 | Completion | In progress |
 
 ---
@@ -26,6 +26,7 @@
 |---|-------------|----------|------------|--------|-------------|----------------|----------------|
 | 1 | Login | GzbNeVGJHz | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=662-14387 | discovered | screen_specs/login.md | `GET /auth/google`, `GET /auth/google/callback`, `GET /users/me` | Homepage SAA (post-login), Google OAuth (external) |
 | 2 | Homepage SAA | i87tDx10uM | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2167-9026 | discovered | screen_specs/homepage-saa.md | `GET /users/me`, `GET /event/config`, `GET /awards`, `GET /kudos/promo`, `GET /notifications/unread-count`, `GET /notifications`, `POST /auth/logout` | Awards Information, Sun* Kudos, Notification panel, Dropdown-profile, Tiêu chuẩn chung, Login (on sign-out) |
+| 3 | Hệ thống giải (Awards Information) | zFYDgyj_pD | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=313-8436 | discovered | screen_specs/he-thong-giai.md | `GET /users/me`, `GET /awards`, `GET /kudos/promo`, `GET /notifications/unread-count`, `GET /notifications`, `POST /auth/logout` | Self (hash anchors per category), Sun* Kudos, Homepage SAA (header/footer), Tiêu chuẩn chung, Notification panel, Dropdown-profile |
 
 ---
 
@@ -43,7 +44,7 @@ flowchart TD
 
     subgraph Main["Main Application"]
         Home[Homepage SAA]
-        Awards[Awards Information - TBD]
+        Awards[Hệ thống giải / Awards Information]
         Kudos[Sun* Kudos - TBD]
         Standards[Tiêu chuẩn chung - TBD]
         Profile[Dropdown-profile - TBD]
@@ -57,7 +58,7 @@ flowchart TD
 
     Home -->|Header / Footer 'Awards Information'| Awards
     Home -->|Hero 'ABOUT AWARDS'| Awards
-    Home -->|Click any award card| Awards
+    Home -->|Click any award card / 'Chi tiết'| Awards
     Home -->|Header / Footer 'Sun* Kudos'| Kudos
     Home -->|Hero 'ABOUT KUDOS'| Kudos
     Home -->|Kudos block 'Chi tiết'| Kudos
@@ -67,6 +68,14 @@ flowchart TD
     Profile -.->|Admin Dashboard (admin only)| Admin
     Home -->|Click bell| Notif
     Home -.->|Language switch / 'About SAA 2025'| Home
+
+    Awards -->|Left-rail menu / hash anchors| Awards
+    Awards -->|Kudos promo 'Chi tiết'| Kudos
+    Awards -->|Header / Footer 'Sun* Kudos'| Kudos
+    Awards -->|Header logo / 'About SAA 2025'| Home
+    Awards -->|Footer 'Tiêu chuẩn chung'| Standards
+    Awards -->|Click avatar| Profile
+    Awards -->|Click bell| Notif
 ```
 
 ---
@@ -82,8 +91,9 @@ flowchart TD
 | Screen | Purpose | Entry Points |
 |--------|---------|--------------|
 | Homepage SAA | Post-login landing; surfaces gala countdown, award categories, Sun* Kudos promo, and global navigation | OAuth callback, header/footer logo, "About SAA 2025" nav, direct `/` URL |
+| Hệ thống giải (Awards Information) | Canonical catalogue of the 6 SAA 2025 awards with hash anchors per category | Homepage SAA (header/footer/hero CTA/award cards/"Chi tiết"); direct `/awards[#slug]` URL — auth required, unauthenticated hits redirect to `/login` |
 
-> Homepage SAA is reachable as a public surface as well — auth-only affordances (notifications, account menu, admin entry) are hidden when the visitor is unauthenticated.
+> Homepage SAA is reachable as a public surface; auth-only affordances (notifications, account menu, admin entry) are hidden when the visitor is unauthenticated. Awards Information requires auth (per test case ID-1) — unauthenticated requests redirect to `/login`.
 
 ---
 
@@ -97,7 +107,7 @@ flowchart TD
 | /users/me | GET | Login (post-auth), Homepage SAA, others (TBD) | Fetch authenticated user profile + role |
 | /users/me/preferences | PATCH | Homepage SAA | Persist locale preference (optional) |
 | /event/config | GET | Homepage SAA | Provide gala start datetime, venue, live-stream link (countdown source) |
-| /awards | GET | Homepage SAA | List of award categories (id, name, slug, short description, thumbnail) |
+| /awards | GET | Homepage SAA, Awards Information | List of award categories (id, name, slug, short description, medal image URL, prize count, judging notes, displayOrder) |
 | /kudos/promo | GET | Homepage SAA (optional) | Promo block copy/image for Sun* Kudos section |
 | /notifications | GET | Homepage SAA (panel open) | Notification list |
 | /notifications/unread-count | GET | Homepage SAA | Drive bell badge |
@@ -179,12 +189,13 @@ flowchart LR
 |------|--------|---------|-------|
 | 2026-05-06 | Initial discovery | Login | Google SSO only; Vietnamese copy; key visual + footer |
 | 2026-05-07 | Added Homepage SAA | Homepage SAA | Authenticated landing; hero + countdown + 6 award cards + Kudos promo + floating widget; primary fan-out to Awards Information and Sun* Kudos (both not yet in scope) |
+| 2026-05-11 | Added Awards Information | Hệ thống giải (zFYDgyj_pD) | Long-scroll catalogue with sticky left rail of 6 menu items + 6 award entries (alternating image-left / image-right). Reuses shared Header / Footer / Kudos promo components. Hash anchors required (`/awards#top-talent` etc.) to honor Homepage card targets. |
 
 ---
 
 ## Next Steps
 
-- [ ] Discover Awards Information screen (target of hero CTA, header/footer nav, all 6 award cards)
+- [x] Discover Awards Information screen (target of hero CTA, header/footer nav, all 6 award cards) — completed 2026-05-11
 - [ ] Discover Sun* Kudos screen (target of hero CTA, header/footer nav, Kudos block CTA)
 - [ ] Discover Dropdown-profile (linked frame `721:5223`) for Profile / Sign out / Admin Dashboard
 - [ ] Discover Notification panel/drawer
