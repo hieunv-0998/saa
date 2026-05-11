@@ -13,8 +13,8 @@
 
 | Metric | Count |
 |--------|-------|
-| Total Screens | 3 (in scope so far) |
-| Discovered | 3 |
+| Total Screens | 4 (in scope so far) |
+| Discovered | 4 |
 | Remaining | TBD (Sun* Kudos, Dropdown-profile, Notification panel, Tiêu chuẩn chung, Admin Dashboard) |
 | Completion | In progress |
 
@@ -27,6 +27,7 @@
 | 1 | Login | GzbNeVGJHz | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=662-14387 | discovered | screen_specs/login.md | `GET /auth/google`, `GET /auth/google/callback`, `GET /users/me` | Homepage SAA (post-login), Google OAuth (external) |
 | 2 | Homepage SAA | i87tDx10uM | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2167-9026 | discovered | screen_specs/homepage-saa.md | `GET /users/me`, `GET /event/config`, `GET /awards`, `GET /kudos/promo`, `GET /notifications/unread-count`, `GET /notifications`, `POST /auth/logout` | Awards Information, Sun* Kudos, Notification panel, Dropdown-profile, Tiêu chuẩn chung, Login (on sign-out) |
 | 3 | Hệ thống giải (Awards Information) | zFYDgyj_pD | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=313-8436 | implemented | screen_specs/he-thong-giai.md | Static config (`lib/content/awards.ts`); inherited auth + notifications APIs | Self (hash anchors per category), Sun* Kudos, Homepage SAA (header/footer), Tiêu chuẩn chung, Notification panel, Dropdown-profile |
+| 4 | Countdown — Prelaunch page | 8PJQswPZmU | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2268-35127 | discovered | [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md) | `GET /event/config` (or build-time env var) | None in-page; ops flag flip → Login / Homepage SAA |
 
 ---
 
@@ -34,6 +35,10 @@
 
 ```mermaid
 flowchart TD
+    subgraph PreLaunch["Pre-launch Gate"]
+        Prelaunch[Countdown - Prelaunch page]
+    end
+
     subgraph Auth["Authentication Flow"]
         Login[Login]
     end
@@ -51,6 +56,11 @@ flowchart TD
         Notif[Notification panel - TBD]
         Admin[Admin Dashboard - TBD]
     end
+
+    Prelaunch -.->|Ops flips PRELAUNCH_MODE off / event start reached| Login
+    Prelaunch -.->|Same flag flip (if user already authenticated)| Home
+    Login -.->|Pre-launch gate active| Prelaunch
+    Home -.->|Pre-launch gate active| Prelaunch
 
     Login -->|Click 'LOGIN With Google'| Google
     Google -->|OAuth callback success| Home
@@ -82,6 +92,11 @@ flowchart TD
 
 ## Screen Groups
 
+### Group: Pre-launch
+| Screen | Purpose | Entry Points |
+|--------|---------|--------------|
+| Countdown — Prelaunch page | Minimal teaser shown in place of the app before the gala/site officially opens; displays "Sự kiện sẽ bắt đầu sau" + DAYS/HOURS/MINUTES tiles. No header, footer, or interactive controls | Any route while pre-launch gating flag is on; ops controls when it deactivates |
+
 ### Group: Authentication
 | Screen | Purpose | Entry Points |
 |--------|---------|--------------|
@@ -93,7 +108,7 @@ flowchart TD
 | Homepage SAA | Post-login landing; surfaces gala countdown, award categories, Sun* Kudos promo, and global navigation | OAuth callback, header/footer logo, "About SAA 2025" nav, direct `/` URL |
 | Hệ thống giải (Awards Information) | Canonical catalogue of the 6 SAA 2025 awards with hash anchors per category | Homepage SAA (header/footer/hero CTA/award cards/"Chi tiết"); direct `/awards[#slug]` URL — auth required, unauthenticated hits redirect to `/login` |
 
-> Homepage SAA is reachable as a public surface; auth-only affordances (notifications, account menu, admin entry) are hidden when the visitor is unauthenticated. Awards Information requires auth (per test case ID-1) — unauthenticated requests redirect to `/login`.
+> Homepage SAA is reachable as a public surface; auth-only affordances (notifications, account menu, admin entry) are hidden when the visitor is unauthenticated. Awards Information requires auth (per test case ID-1) — unauthenticated requests redirect to `/login`. The Countdown — Prelaunch page sits **above** all of these: while its gating flag is on, server/middleware funnels every request (Login, Homepage, Awards, etc.) to the pre-launch teaser. Flipping the flag off (manually or automatically at `eventStart`) restores normal routing.
 
 ---
 
@@ -106,7 +121,7 @@ flowchart TD
 | /auth/logout | POST | Homepage SAA (account menu) | Clear session/cookie |
 | /users/me | GET | Login (post-auth), Homepage SAA, others (TBD) | Fetch authenticated user profile + role |
 | /users/me/preferences | PATCH | Homepage SAA | Persist locale preference (optional) |
-| /event/config | GET | Homepage SAA | Provide gala start datetime, venue, live-stream link (countdown source) |
+| /event/config | GET | Homepage SAA, Countdown — Prelaunch page | Provide gala start datetime, venue, live-stream link (countdown source). Pre-launch screen consumes only the start datetime. |
 | /awards | GET | Homepage SAA, Awards Information | List of award categories (id, name, slug, short description, medal image URL, prize count, judging notes, displayOrder) |
 | /kudos/promo | GET | Homepage SAA (optional) | Promo block copy/image for Sun* Kudos section |
 | /notifications | GET | Homepage SAA (panel open) | Notification list |
@@ -191,12 +206,16 @@ flowchart LR
 | 2026-05-07 | Added Homepage SAA | Homepage SAA | Authenticated landing; hero + countdown + 6 award cards + Kudos promo + floating widget; primary fan-out to Awards Information and Sun* Kudos (both not yet in scope) |
 | 2026-05-11 | Added Awards Information | Hệ thống giải (zFYDgyj_pD) | Long-scroll catalogue with sticky left rail of 6 menu items + 6 award entries (alternating image-left / image-right). Reuses shared Header / Footer / Kudos promo components. Hash anchors required (`/awards#top-talent` etc.) to honor Homepage card targets. |
 | 2026-05-11 | Implemented Awards Information | Hệ thống giải | Shipped at `/awards` under `app/(authenticated)/`. KudosPromo extracted to `components/promotions/`. Static config in `lib/content/awards.ts` extended with `prizeCount`, `prizeAudience`, `prizeTiers`, `layout`, `displayOrder`, `hasAdditionalNotes`. Helper hook `useScrollSpy` + `slug-whitelist` cover scroll-spy, hash sanitization, and reduced-motion. Auth gate verified via middleware test. 26 new tests; 281/281 suite passes. |
+| 2026-05-11 | Added Countdown — Prelaunch page | Countdown — Prelaunch page (8PJQswPZmU) | Pre-launch teaser frame with "Sự kiện sẽ bắt đầu sau" caption + DAYS/HOURS/MINUTES tiles. No header/footer/CTAs/email-capture. Public; gated above the app via env/middleware flag (TBD). Shares the same event-start datetime source as the Homepage countdown. Flow file: [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md). |
 
 ---
 
 ## Next Steps
 
 - [x] Discover Awards Information screen (target of hero CTA, header/footer nav, all 6 award cards) — completed 2026-05-11
+- [x] Discover Countdown — Prelaunch page (pre-launch teaser gating the whole app) — completed 2026-05-11
+- [ ] Decide pre-launch gating mechanism (env flag vs `/event/config` flag vs middleware time check) and pre-launch route (`/` replacement vs `/coming-soon`)
+- [ ] Align Prelaunch countdown source with Homepage countdown (env var vs `/event/config`) so both screens read the same `eventStart`
 - [ ] Discover Sun* Kudos screen (target of hero CTA, header/footer nav, Kudos block CTA)
 - [ ] Discover Dropdown-profile (linked frame `721:5223`) for Profile / Sign out / Admin Dashboard
 - [ ] Discover Notification panel/drawer
