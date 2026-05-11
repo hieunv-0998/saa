@@ -5,6 +5,7 @@ import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { NavLink } from './nav-link';
 import { AccountMenu } from './account-menu';
 import { NotificationBell } from './notification-bell';
+import { MobileNavToggle } from './mobile-nav-toggle';
 import { ROUTES } from '@/lib/routes';
 import type { ProfileRole } from '@/lib/auth/profile';
 
@@ -41,7 +42,7 @@ export function SiteHeader({
         bg-[var(--color-header-bg)] px-6 py-3 sm:px-12 lg:px-36
       "
     >
-      {/* Left cluster: logo + primary nav */}
+      {/* Left cluster: logo + desktop primary nav */}
       <div className="flex items-center gap-8 lg:gap-16">
         <Link
           href={ROUTES.home}
@@ -69,11 +70,14 @@ export function SiteHeader({
         </nav>
       </div>
 
-      {/* Right cluster: bell (auth-only) + lang switcher + account (auth-only) */}
+      {/* Right cluster: bell (auth-only) + lang switcher + account (auth-only)
+          + mobile-only hamburger. The hamburger is rendered last so the
+          collapsed sheet's `top-full` anchors against the header's bottom. */}
       <div className="flex items-center gap-4">
         {isAuthenticated && <NotificationBell unreadCount={unreadCount} />}
         <LanguageSwitcher />
         {isAuthenticated && <AccountMenu role={role} />}
+        <MobileNavToggle />
       </div>
     </header>
   );

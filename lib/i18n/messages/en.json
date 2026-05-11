@@ -39,6 +39,10 @@
       "sunKudos": "Sun* Kudos"
     },
     "logoAlt": "Sun Annual Awards 2025",
+    "mobileNav": {
+      "toggle": "Open navigation menu",
+      "label": "Primary navigation"
+    },
     "bell": {
       "label": "Notifications",
       "labelWithUnread": "Notifications ({count} unread)"
