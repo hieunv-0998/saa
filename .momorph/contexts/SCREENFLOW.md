@@ -13,9 +13,9 @@
 
 | Metric | Count |
 |--------|-------|
-| Total Screens | 4 (in scope so far) |
-| Discovered | 4 |
-| Remaining | TBD (Sun* Kudos, Dropdown-profile, Notification panel, Tiêu chuẩn chung, Admin Dashboard) |
+| Total Screens | 5 (in scope so far) |
+| Discovered | 5 |
+| Remaining | TBD (Viết Kudo, View Kudo, Profile bản thân, Profile người khác, Open secret box chain, Dropdown-profile, Notification panel, Tiêu chuẩn chung, Admin Dashboard, Dropdown Hashtag filter, search dropdown) |
 | Completion | In progress |
 
 ---
@@ -28,6 +28,7 @@
 | 2 | Homepage SAA | i87tDx10uM | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2167-9026 | discovered | screen_specs/homepage-saa.md | `GET /users/me`, `GET /event/config`, `GET /awards`, `GET /kudos/promo`, `GET /notifications/unread-count`, `GET /notifications`, `POST /auth/logout` | Awards Information, Sun* Kudos, Notification panel, Dropdown-profile, Tiêu chuẩn chung, Login (on sign-out) |
 | 3 | Hệ thống giải (Awards Information) | zFYDgyj_pD | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=313-8436 | implemented | screen_specs/he-thong-giai.md | Static config (`lib/content/awards.ts`); inherited auth + notifications APIs | Self (hash anchors per category), Sun* Kudos, Homepage SAA (header/footer), Tiêu chuẩn chung, Notification panel, Dropdown-profile |
 | 4 | Countdown — Prelaunch page | 8PJQswPZmU | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2268-35127 | implemented | [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md) | None — reads `NEXT_PUBLIC_EVENT_STARTS_AT` env var via `getEventConfig()` | `/coming-soon` route (shipped 2026-05-11); no in-page navigation; ops flag flip (still TBD) → Login / Homepage SAA |
+| 5 | Sun* Kudos - Live board | MaZUn5xHXZ | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2940-13431 | discovered | screen_specs/sun-kudos-live-board.md | `GET /kudos`, `GET /kudos/highlights`, `GET /kudos/spotlight`, `GET /kudos/activity` (or WS/SSE), `GET /kudos/me/stats`, `GET /users/leaderboard?prizeBoxes=true&limit=10`, `GET /users/search?q=`, `POST/DELETE /kudos/:id/likes`, `POST /secret-boxes/next`; inherited auth/event/notifications APIs | Viết Kudo (write Kudo), Search Sunner (overlay), View Kudo, Profile người khác (avatars / spotlight names / leaderboard), Open secret box flow, Homepage SAA, Awards Information, Tiêu chuẩn chung, Notification panel, Dropdown-profile, Language menu |
 
 ---
 
@@ -50,7 +51,14 @@ flowchart TD
     subgraph Main["Main Application"]
         Home[Homepage SAA]
         Awards[Hệ thống giải / Awards Information]
-        Kudos[Sun* Kudos - TBD]
+        Kudos[Sun* Kudos - Live board]
+        WriteKudo[Viết Kudo - TBD]
+        ViewKudo[View Kudo - TBD]
+        ProfileSelf[Profile bản thân - TBD]
+        ProfileOther[Profile người khác - TBD]
+        SecretBox[Open secret box flow - TBD]
+        Search[Search Sunner overlay - TBD]
+        Hashtag[Dropdown Hashtag filter - TBD]
         Standards[Tiêu chuẩn chung - TBD]
         Profile[Dropdown-profile - TBD]
         Notif[Notification panel - TBD]
@@ -86,6 +94,21 @@ flowchart TD
     Awards -->|Footer 'Tiêu chuẩn chung'| Standards
     Awards -->|Click avatar| Profile
     Awards -->|Click bell| Notif
+
+    Kudos -->|Primary CTA 'Hôm nay, bạn muốn gửi lời cảm ơn...'| WriteKudo
+    Kudos -->|'Tìm kiếm profile Sunner' / Spotlight inline search| Search
+    Kudos -->|Click KUDO Post body / 'about link'| ViewKudo
+    Kudos -->|Click sender/receiver avatar/name on KUDO Post| ProfileOther
+    Kudos -->|Click Sunner name in Spotlight map| ProfileOther
+    Kudos -->|Click leaderboard entry (D.3 Top 10)| ProfileOther
+    Kudos -->|Click hashtag chip| Hashtag
+    Kudos -->|'Mở quà' button (D.1.8)| SecretBox
+    Kudos -->|Header logo / 'About SAA 2025'| Home
+    Kudos -->|Header / Footer 'Awards Information'| Awards
+    Kudos -->|Footer 'Tiêu chuẩn chung'| Standards
+    Kudos -->|Click avatar| Profile
+    Kudos -->|Click bell| Notif
+    Search -->|Select Sunner| ProfileOther
 ```
 
 ---
@@ -107,8 +130,9 @@ flowchart TD
 |--------|---------|--------------|
 | Homepage SAA | Post-login landing; surfaces gala countdown, award categories, Sun* Kudos promo, and global navigation | OAuth callback, header/footer logo, "About SAA 2025" nav, direct `/` URL |
 | Hệ thống giải (Awards Information) | Canonical catalogue of the 6 SAA 2025 awards with hash anchors per category | Homepage SAA (header/footer/hero CTA/award cards/"Chi tiết"); direct `/awards[#slug]` URL — auth required, unauthenticated hits redirect to `/login` |
+| Sun* Kudos - Live board | Public-facing landing page for the Sun* Kudos campaign — hero, write/search CTAs, HIGHLIGHT KUDOS carousel, SPOTLIGHT BOARD pan/zoom (388 KUDOS + live ticker), ALL KUDOS feed with per-user stats and Top 10 leaderboard | Homepage SAA (header/footer "Sun* Kudos" nav, hero "ABOUT KUDOS" CTA, Kudos promo "Chi tiết"); Awards Information (same header/footer/Kudos-promo entry points); direct `/kudos` URL — auth required, unauthenticated hits redirect to `/login` |
 
-> Homepage SAA is reachable as a public surface; auth-only affordances (notifications, account menu, admin entry) are hidden when the visitor is unauthenticated. Awards Information requires auth (per test case ID-1) — unauthenticated requests redirect to `/login`. The Countdown — Prelaunch page sits **above** all of these: while its gating flag is on, server/middleware funnels every request (Login, Homepage, Awards, etc.) to the pre-launch teaser. Flipping the flag off (manually or automatically at `eventStart`) restores normal routing.
+> Homepage SAA is reachable as a public surface; auth-only affordances (notifications, account menu, admin entry) are hidden when the visitor is unauthenticated. Awards Information and Sun* Kudos - Live board both require auth (per test case ID-1) — unauthenticated requests redirect to `/login`. The Countdown — Prelaunch page sits **above** all of these: while its gating flag is on, server/middleware funnels every request (Login, Homepage, Awards, Kudos, etc.) to the pre-launch teaser. Flipping the flag off (manually or automatically at `eventStart`) restores normal routing.
 
 ---
 
@@ -124,8 +148,17 @@ flowchart TD
 | /event/config | GET | Homepage SAA, Countdown — Prelaunch page | Provide gala start datetime, venue, live-stream link (countdown source). Pre-launch screen consumes only the start datetime. |
 | /awards | GET | Homepage SAA, Awards Information | List of award categories (id, name, slug, short description, medal image URL, prize count, judging notes, displayOrder) |
 | /kudos/promo | GET | Homepage SAA (optional) | Promo block copy/image for Sun* Kudos section |
+| /kudos | GET | Sun* Kudos - Live board | Paginated ALL KUDOS feed (sender, receiver, time, hashtags, content, images, hearts) |
+| /kudos/highlights | GET | Sun* Kudos - Live board | Featured Kudos for the HIGHLIGHT KUDOS carousel ("2/5" pagination) |
+| /kudos/spotlight | GET | Sun* Kudos - Live board | Aggregated count ("388 KUDOS") + Sunner-name positions for the SPOTLIGHT BOARD pan/zoom map |
+| /kudos/activity | GET / WebSocket / SSE | Sun* Kudos - Live board | Real-time activity ticker ("HH:MMPM <Sunner> đã nhận được một Kudos mới") |
+| /kudos/me/stats | GET | Sun* Kudos - Live board (D.1 right rail) | Per-user totals: kudos received, kudos sent, hearts, secret boxes opened/unopened |
+| /kudos/:id/likes | POST / DELETE | Sun* Kudos - Live board (heart toggle) | Like / unlike a Kudo |
+| /users/search?q= | GET | Sun* Kudos - Live board (search overlays) | Search Sunners by name/department for the two "Tìm kiếm sunner" CTAs |
+| /users/leaderboard?prizeBoxes=true&limit=10 | GET | Sun* Kudos - Live board (D.3) | Top 10 Sunners receiving prizes |
+| /secret-boxes/next | POST | Sun* Kudos - Live board (D.1.8 "Mở quà") | Open the next unopened secret box — transitions into the Open-secret-box flow |
 | /notifications | GET | Homepage SAA (panel open) | Notification list |
-| /notifications/unread-count | GET | Homepage SAA | Drive bell badge |
+| /notifications/unread-count | GET | Homepage SAA, Awards Information, Sun* Kudos | Drive bell badge |
 | /i18n/locales | GET (optional) | Login | Load language resources for the language switcher |
 
 ---
@@ -137,6 +170,7 @@ flowchart LR
     subgraph Client["Frontend"]
         Login[Login Screen]
         Home[Homepage SAA]
+        Kudos[Sun* Kudos - Live board]
     end
 
     subgraph API["Backend API"]
@@ -145,6 +179,7 @@ flowchart LR
         EventAPI[Event Service]
         AwardsAPI[Awards Service]
         KudosAPI[Kudos Service]
+        SecretBoxAPI[Secret Box Service]
         NotifAPI[Notification Service]
     end
 
@@ -165,6 +200,18 @@ flowchart LR
     Home -->|GET /notifications/unread-count| NotifAPI
     Home -->|GET /notifications| NotifAPI
     Home -->|POST /auth/logout| AuthAPI
+
+    Kudos -->|GET /users/me| UserAPI
+    Kudos -->|GET /kudos| KudosAPI
+    Kudos -->|GET /kudos/highlights| KudosAPI
+    Kudos -->|GET /kudos/spotlight| KudosAPI
+    Kudos -.->|GET / WS /kudos/activity| KudosAPI
+    Kudos -->|GET /kudos/me/stats| KudosAPI
+    Kudos -->|POST/DELETE /kudos/:id/likes| KudosAPI
+    Kudos -->|GET /users/search?q=| UserAPI
+    Kudos -->|GET /users/leaderboard| UserAPI
+    Kudos -->|POST /secret-boxes/next| SecretBoxAPI
+    Kudos -->|GET /notifications/unread-count| NotifAPI
 ```
 
 ---
@@ -208,6 +255,7 @@ flowchart LR
 | 2026-05-11 | Implemented Awards Information | Hệ thống giải | Shipped at `/awards` under `app/(authenticated)/`. KudosPromo extracted to `components/promotions/`. Static config in `lib/content/awards.ts` extended with `prizeCount`, `prizeAudience`, `prizeTiers`, `layout`, `displayOrder`, `hasAdditionalNotes`. Helper hook `useScrollSpy` + `slug-whitelist` cover scroll-spy, hash sanitization, and reduced-motion. Auth gate verified via middleware test. 26 new tests; 281/281 suite passes. |
 | 2026-05-11 | Added Countdown — Prelaunch page | Countdown — Prelaunch page (8PJQswPZmU) | Pre-launch teaser frame with "Sự kiện sẽ bắt đầu sau" caption + DAYS/HOURS/MINUTES tiles. No header/footer/CTAs/email-capture. Public; gated above the app via env/middleware flag (TBD). Shares the same event-start datetime source as the Homepage countdown. Flow file: [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md). |
 | 2026-05-11 | Implemented Countdown — Prelaunch page | Countdown — Prelaunch page | Shipped at `/coming-soon`. Countdown component extracted to `components/countdown/` (shared with Homepage hero) and extended with `subtitle`, `liveRegion`, and `variant: 'hero' \| 'prelaunch'` props plus a `visibilitychange` resync in `subscribe()` (FR-003). New i18n keys `countdown.prelaunchCaption` and `countdown.liveRegionTemplate` in both bundles. Background image at `public/assets/countdown/images/background.png`. Middleware `PUBLIC_PATHS` opened for `/coming-soon`. Page does not import any auth code (FR-009). The PRELAUNCH_MODE gate is still a separate follow-up. |
+| 2026-05-11 | Added Sun* Kudos - Live board | Sun* Kudos - Live board (MaZUn5xHXZ) | Long-scroll authenticated landing page for the Sun* Kudos campaign at `/kudos`. Resolves the previously-TBD target of Homepage hero "ABOUT KUDOS" CTA, the Sun* Kudos header/footer nav, and the shared `D1_Sunkudos` promo "Chi tiết" button (used by both Homepage and Awards Information). Five panels under the shared Header / Footer: A_KV Kudos hero ("Hệ thống ghi nhận và cảm ơn" + KUDOS wordmark), two pill CTAs (write Kudo / search Sunner — componentId 186:2757), B_Highlight carousel ("2/5" pagination), B.7_Spotlight pan/zoom "388 KUDOS" board with live activity ticker + inline search, and C_All kudos two-column body (KUDO Post feed component 256:5231 ×4 + D right rail with stats panel 256:6756 ×5, "Mở quà" button 186:1567, and Top 10 leaderboard). Auth-gated (same model as Awards Information). Many downstream targets (Viết Kudo, View Kudo, profiles, secret-box chain, hashtag filter, search overlay) are not yet discovered. Flow file: `screen_specs/sun-kudos-live-board.md`. |
 
 ---
 
@@ -218,7 +266,13 @@ flowchart LR
 - [x] Decide pre-launch route — resolved to `/coming-soon` (2026-05-11; see `8PJQswPZmU-countdown-prelaunch/plan.md`)
 - [ ] Decide pre-launch gating mechanism (env flag vs `/event/config` flag vs middleware time check) — still open; the screen is shipped at `/coming-soon` but the gate's traffic-funneling logic is a separate follow-up
 - [x] Align Prelaunch countdown source with Homepage countdown — done; both screens read `NEXT_PUBLIC_EVENT_STARTS_AT` via the same `getEventConfig()` helper from `lib/content/event.ts`
-- [ ] Discover Sun* Kudos screen (target of hero CTA, header/footer nav, Kudos block CTA)
+- [x] Discover Sun* Kudos screen (target of hero CTA, header/footer nav, Kudos block CTA) — completed 2026-05-11 (Sun* Kudos - Live board, `MaZUn5xHXZ`)
+- [ ] Discover Viết Kudo (`ihQ26W78P2`) — target of the primary write-Kudo CTA on the Live board
+- [ ] Discover View Kudo (`onDIohs2bS`) — target of KUDO Post card body / "about link"
+- [ ] Discover Profile bản thân (`3FoIx6ALVb`) and Profile người khác (`w4WUvsJ9KI`) — target of avatar / Spotlight name / leaderboard clicks
+- [ ] Discover Open secret box chain (`J3-4YFIpMM` → `K-LuEblC08` → `SOzErYSp_S`) — target of D.1.8 "Mở quà" on the Live board
+- [ ] Discover Dropdown Hashtag filter (`JWpsISMAaM`) and search dropdown — target of hashtag chips and the two "Tìm kiếm sunner" CTAs on the Live board
+- [ ] Confirm whether the Spotlight activity ticker is WebSocket / SSE / polled HTTP with the backend team
 - [ ] Discover Dropdown-profile (linked frame `721:5223`) for Profile / Sign out / Admin Dashboard
 - [ ] Discover Notification panel/drawer
 - [ ] Discover Tiêu chuẩn chung page (footer-only link)
