@@ -47,6 +47,19 @@ export interface UserSummary {
   /** Cached count used to derive `starLevel`. */
   kudosReceivedCount: number;
   starLevel: StarLevel;
+  /**
+   * True iff this is the redacted form of an anonymous Kudos sender
+   * (spec US6 / FR-018). When `true`, `id` is an opaque placeholder
+   * (e.g. `<anonymous>`), `fullName` carries the
+   * `anonymous_display_name` the sender provided, and `avatarUrl` /
+   * `department` are nulled.
+   *
+   * Read surfaces (Live board feed, Highlight, Spotlight, leaderboard,
+   * notification, copy-link landing) MUST branch on this flag instead
+   * of `id === '<anonymous>'` — the placeholder string is an
+   * implementation detail.
+   */
+  anonymous?: boolean;
 }
 
 // ---------------------------------------------------------------------------

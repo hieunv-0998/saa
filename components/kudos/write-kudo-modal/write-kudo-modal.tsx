@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Dialog } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import type { KudosCreateInput } from '@/lib/kudos/validation';
+import { AnonymousToggle } from './anonymous-toggle';
 import { HashtagField } from './hashtag-field';
 import { ImageUploader } from './image-uploader';
 import { RecipientField } from './recipient-field';
@@ -229,6 +230,17 @@ export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
           }
           onRemove={(id) => dispatch({ type: 'IMAGE_REMOVE', id })}
           disabled={state.submitStatus === 'pending'}
+        />
+
+        <AnonymousToggle
+          anonymous={state.anonymous}
+          anonymousDisplayName={state.anonymousDisplayName}
+          onToggle={() => dispatch({ type: 'TOGGLE_ANONYMOUS' })}
+          onNameChange={(name) =>
+            dispatch({ type: 'SET_ANON_NAME', name })
+          }
+          disabled={state.submitStatus === 'pending'}
+          showRequiredError={showRequiredErrors}
         />
 
         <SubmitFooter
