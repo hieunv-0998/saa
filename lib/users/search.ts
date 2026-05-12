@@ -20,6 +20,16 @@ export interface SearchUsersArgs {
   viewerId: string | null;
   /** Max rows returned (default 20). */
   limit?: number;
+  /**
+   * When `false` (the default), the viewer is filtered out of the
+   * results — used by the Viết Kudo recipient picker (FR-004) and
+   * the Live board's A.2 sunner-search overlay.
+   *
+   * When `true`, the viewer is included — used by the `@mention`
+   * autocomplete (FR-020) where self-mentions are allowed inside the
+   * Kudos message body.
+   */
+  includeSelf?: boolean;
 }
 
 const MOCK_ROSTER = [
@@ -67,6 +77,7 @@ export async function searchUsers({
   q,
   viewerId,
   limit = 20,
+  includeSelf = false,
 }: SearchUsersArgs): Promise<UserSummary[]> {
   const needle = q.trim().toLowerCase();
   if (needle.length === 0) return [];
@@ -75,7 +86,7 @@ export async function searchUsers({
     const name = MOCK_ROSTER[i];
     if (!name.toLowerCase().includes(needle)) continue;
     const userId = mockUserId(i);
-    if (userId === viewerId) continue;
+    if (!includeSelf && userId === viewerId) continue;
     const received = 14 + (i * 6) % 60;
     results.push({
       id: userId,

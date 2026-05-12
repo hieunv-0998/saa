@@ -7,8 +7,14 @@ import { respond } from '@/lib/api/respond';
 const SEARCH_LIMIT = 20;
 
 export async function GET(req: NextRequest) {
+  const includeSelfRaw =
+    req.nextUrl.searchParams.get('includeSelf') ?? undefined;
   const parsed = userSearchQuerySchema.safeParse({
     q: req.nextUrl.searchParams.get('q') ?? '',
+    // Forward the raw string so Zod's z.coerce.boolean() applies its
+    // own normalisation rules. Missing param → omitted from the input
+    // → defaults to false.
+    ...(includeSelfRaw !== undefined ? { includeSelf: includeSelfRaw } : {}),
   });
   if (!parsed.success) {
     return respond.error(
@@ -32,6 +38,7 @@ export async function GET(req: NextRequest) {
       q: parsed.data.q,
       viewerId,
       limit: SEARCH_LIMIT,
+      includeSelf: parsed.data.includeSelf,
     });
     return respond.ok({ items });
   } catch (error) {

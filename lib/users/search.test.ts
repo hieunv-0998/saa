@@ -43,6 +43,19 @@ describe('searchUsers (mock corpus)', () => {
     expect(matched, 'no result matched any mockUserId(0..24)').toBe(true);
   });
 
+  it('includes the viewer when includeSelf=true (FR-020 @mention path)', async () => {
+    // The mention autocomplete inside the textarea must include the
+    // viewer so self-mentions are pickable. Verified with a query
+    // matching the viewer's name (`Hiệp` → mockUserId(0)).
+    const viewerId = mockUserId(0);
+    const withSelf = await searchUsers({
+      q: 'Hiệp',
+      viewerId,
+      includeSelf: true,
+    });
+    expect(withSelf.some((r) => r.id === viewerId)).toBe(true);
+  });
+
   it('filters out the viewer from the results when viewerId is supplied', async () => {
     // The mock roster filter compares row.id to viewerId after the
     // helper computes ids via mockUserId(i). Picking a real mockUserId
