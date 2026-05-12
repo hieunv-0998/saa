@@ -236,6 +236,51 @@
       "next": "Next page",
       "page": "Page {n}",
       "summary": "Page {page} of {total}"
+    },
+    "writeDialog": {
+      "title": "Send a thank-you and recognition to your teammate",
+      "recipientLabel": "Recipient",
+      "recipientPlaceholder": "Search",
+      "recipientEmptyHint": "Type to search",
+      "awardTitleLabel": "Award title",
+      "awardTitlePlaceholder": "Give your teammate an award title",
+      "awardTitleHint": "e.g.: My motivator.\nThe award title will appear as the heading of your Kudos.",
+      "editorPlaceholder": "Share your appreciation for your teammate here!",
+      "editorHint": "Type “@ + name” to mention another colleague",
+      "communityStandards": "Community standards",
+      "toolbar": {
+        "bold": "Bold",
+        "italic": "Italic",
+        "strikethrough": "Strikethrough",
+        "orderedList": "Numbered list",
+        "link": "Insert link",
+        "quote": "Quote",
+        "label": "Format text"
+      },
+      "hashtagLabel": "Hashtag",
+      "hashtagAdd": "Hashtag",
+      "hashtagMaxHint": "Max 5",
+      "imageLabel": "Image",
+      "imageAdd": "Image",
+      "imageMaxHint": "Max 5",
+      "imageRemoveAria": "Remove image",
+      "anonymousLabel": "Send this thank-you and recognition anonymously",
+      "anonymousNamePlaceholder": "Display name for the anonymous Kudos",
+      "cancel": "Cancel",
+      "submit": "Send",
+      "submitPending": "Sending…",
+      "errors": {
+        "requiredEmpty": "Required field",
+        "hashtagMaxExceeded": "Maximum 5 hashtags",
+        "fileInvalid": "Unsupported file format",
+        "fileTooLarge": "Image is too large",
+        "urlInvalid": "Invalid URL",
+        "recipientUnknown": "Recipient is no longer available — please pick again",
+        "mentionUnknown": "Some mentioned users are no longer active — please review",
+        "submitFailed": "Failed to send. Please try again.",
+        "rateLimited": "You've sent too many Kudos. Try again in {minutes} minute(s).",
+        "eventClosed": "The Sun* Awards event has not started yet — Kudos cannot be sent."
+      }
     }
   },
   "countdown": {

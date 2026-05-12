@@ -236,6 +236,51 @@
       "next": "Trang sau",
       "page": "Trang {n}",
       "summary": "Trang {page}/{total}"
+    },
+    "writeDialog": {
+      "title": "Gửi lời cám ơn và ghi nhận đến đồng đội",
+      "recipientLabel": "Người nhận",
+      "recipientPlaceholder": "Tìm kiếm",
+      "recipientEmptyHint": "Hãy nhập để tìm kiếm",
+      "awardTitleLabel": "Danh hiệu",
+      "awardTitlePlaceholder": "Dành tặng một danh hiệu cho đồng đội",
+      "awardTitleHint": "Ví dụ: Người truyền động lực cho tôi.\nDanh hiệu sẽ hiển thị làm tiêu đề Kudos của bạn.",
+      "editorPlaceholder": "Hãy gửi gắm lời cám ơn và ghi nhận đến đồng đội tại đây nhé!",
+      "editorHint": "Bạn có thể “@ + tên” để nhắc tới đồng nghiệp khác",
+      "communityStandards": "Tiêu chuẩn cộng đồng",
+      "toolbar": {
+        "bold": "In đậm",
+        "italic": "In nghiêng",
+        "strikethrough": "Gạch ngang",
+        "orderedList": "Danh sách đánh số",
+        "link": "Chèn liên kết",
+        "quote": "Trích dẫn",
+        "label": "Định dạng văn bản"
+      },
+      "hashtagLabel": "Hashtag",
+      "hashtagAdd": "Hashtag",
+      "hashtagMaxHint": "Tối đa 5",
+      "imageLabel": "Image",
+      "imageAdd": "Image",
+      "imageMaxHint": "Tối đa 5",
+      "imageRemoveAria": "Xoá ảnh",
+      "anonymousLabel": "Gửi lời cám ơn và ghi nhận ẩn danh",
+      "anonymousNamePlaceholder": "Tên hiển thị khi gửi ẩn danh",
+      "cancel": "Hủy",
+      "submit": "Gửi",
+      "submitPending": "Đang gửi…",
+      "errors": {
+        "requiredEmpty": "Không được để trống",
+        "hashtagMaxExceeded": "Tối đa 5 hashtag",
+        "fileInvalid": "Định dạng file không hợp lệ",
+        "fileTooLarge": "Ảnh quá lớn",
+        "urlInvalid": "Liên kết không hợp lệ",
+        "recipientUnknown": "Người nhận không khả dụng, vui lòng chọn lại",
+        "mentionUnknown": "Một số người được nhắc đến không còn hoạt động — vui lòng kiểm tra lại",
+        "submitFailed": "Gửi không thành công, vui lòng thử lại",
+        "rateLimited": "Bạn đã gửi quá nhiều Kudos. Vui lòng thử lại sau {minutes} phút.",
+        "eventClosed": "Sự kiện Sun* Awards chưa bắt đầu, không thể gửi Kudos."
+      }
     }
   },
   "countdown": {
