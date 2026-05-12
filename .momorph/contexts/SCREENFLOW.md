@@ -5,7 +5,7 @@
 - **Figma File Key**: 9ypp4enmFmdK3YAFJLIu6C
 - **Figma URL**: https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C
 - **Created**: 2026-05-06
-- **Last Updated**: 2026-05-11
+- **Last Updated**: 2026-05-12
 
 ---
 
@@ -13,9 +13,9 @@
 
 | Metric | Count |
 |--------|-------|
-| Total Screens | 5 (in scope so far) |
-| Discovered | 5 |
-| Remaining | TBD (Viết Kudo, View Kudo, Profile bản thân, Profile người khác, Open secret box chain, Dropdown-profile, Notification panel, Tiêu chuẩn chung, Admin Dashboard, Dropdown Hashtag filter, search dropdown) |
+| Total Screens | 6 (in scope so far) |
+| Discovered | 6 |
+| Remaining | TBD (View Kudo, Profile bản thân, Profile người khác, Open secret box chain, Dropdown-profile, Notification panel, Tiêu chuẩn chung, Admin Dashboard, Dropdown Hashtag filter, search dropdown) |
 | Completion | In progress |
 
 ---
@@ -29,6 +29,7 @@
 | 3 | Hệ thống giải (Awards Information) | zFYDgyj_pD | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=313-8436 | implemented | screen_specs/he-thong-giai.md | Static config (`lib/content/awards.ts`); inherited auth + notifications APIs | Self (hash anchors per category), Sun* Kudos, Homepage SAA (header/footer), Tiêu chuẩn chung, Notification panel, Dropdown-profile |
 | 4 | Countdown — Prelaunch page | 8PJQswPZmU | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2268-35127 | implemented | [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md) | None — reads `NEXT_PUBLIC_EVENT_STARTS_AT` env var via `getEventConfig()` | `/coming-soon` route (shipped 2026-05-11); no in-page navigation; ops flag flip (still TBD) → Login / Homepage SAA |
 | 5 | Sun* Kudos - Live board | MaZUn5xHXZ | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=2940-13431 | discovered | screen_specs/sun-kudos-live-board.md | `GET /kudos`, `GET /kudos/highlights`, `GET /kudos/spotlight`, `GET /kudos/activity` (or WS/SSE), `GET /kudos/me/stats`, `GET /users/leaderboard?prizeBoxes=true&limit=10`, `GET /users/search?q=`, `POST/DELETE /kudos/:id/likes`, `POST /secret-boxes/next`; inherited auth/event/notifications APIs | Viết Kudo (write Kudo), Search Sunner (overlay), View Kudo, Profile người khác (avatars / spotlight names / leaderboard), Open secret box flow, Homepage SAA, Awards Information, Tiêu chuẩn chung, Notification panel, Dropdown-profile, Language menu |
+| 6 | Viết Kudo (Send-Kudos dialog) | ihQ26W78P2 | https://www.figma.com/design/9ypp4enmFmdK3YAFJLIu6C?node-id=520-11647 | discovered | screen_specs/viet-kudo.md | `GET /users/search?q=` (Người nhận autocomplete), `GET /hashtags` (Hashtag dropdown), `POST /uploads` (image attachments, ≤5), `POST /kudos` (submit); inherited auth APIs | Sun* Kudos - Live board (close on cancel/submit; no route change — modal overlay) |
 
 ---
 
@@ -52,7 +53,7 @@ flowchart TD
         Home[Homepage SAA]
         Awards[Hệ thống giải / Awards Information]
         Kudos[Sun* Kudos - Live board]
-        WriteKudo[Viết Kudo - TBD]
+        WriteKudo[Viết Kudo - modal overlay]
         ViewKudo[View Kudo - TBD]
         ProfileSelf[Profile bản thân - TBD]
         ProfileOther[Profile người khác - TBD]
@@ -95,7 +96,9 @@ flowchart TD
     Awards -->|Click avatar| Profile
     Awards -->|Click bell| Notif
 
-    Kudos -->|Primary CTA 'Hôm nay, bạn muốn gửi lời cảm ơn...'| WriteKudo
+    Kudos -->|A.1 'Hôm nay, bạn muốn gửi lời cảm ơn...' write-Kudos input (modal open)| WriteKudo
+    WriteKudo -->|'Gửi' submit success (POST /kudos) — modal closes, new card prepended| Kudos
+    WriteKudo -->|'Hủy' / close icon / backdrop — modal closes, no change| Kudos
     Kudos -->|'Tìm kiếm profile Sunner' / Spotlight inline search| Search
     Kudos -->|Click KUDO Post body / 'about link'| ViewKudo
     Kudos -->|Click sender/receiver avatar/name on KUDO Post| ProfileOther
@@ -131,6 +134,7 @@ flowchart TD
 | Homepage SAA | Post-login landing; surfaces gala countdown, award categories, Sun* Kudos promo, and global navigation | OAuth callback, header/footer logo, "About SAA 2025" nav, direct `/` URL |
 | Hệ thống giải (Awards Information) | Canonical catalogue of the 6 SAA 2025 awards with hash anchors per category | Homepage SAA (header/footer/hero CTA/award cards/"Chi tiết"); direct `/awards[#slug]` URL — auth required, unauthenticated hits redirect to `/login` |
 | Sun* Kudos - Live board | Public-facing landing page for the Sun* Kudos campaign — hero, write/search CTAs, HIGHLIGHT KUDOS carousel, SPOTLIGHT BOARD pan/zoom (388 KUDOS + live ticker), ALL KUDOS feed with per-user stats and Top 10 leaderboard | Homepage SAA (header/footer "Sun* Kudos" nav, hero "ABOUT KUDOS" CTA, Kudos promo "Chi tiết"); Awards Information (same header/footer/Kudos-promo entry points); direct `/kudos` URL — auth required, unauthenticated hits redirect to `/login` |
+| Viết Kudo (Send-Kudos dialog) | Modal overlay form for composing a Kudo to a teammate — Người nhận (required search/autocomplete), rich-text textarea with "@mention" + B/I/S/number/link/quote toolbar, Hashtag chips (1–5 required), optional image attachments (≤5), "Gửi ẩn danh" toggle, and footer with "Hủy" / "Gửi" buttons | Sun* Kudos - Live board only — opened by clicking `A.1_Button ghi nhận` (`2940:13449`) on the write-Kudos input; not a standalone route |
 
 > Homepage SAA is reachable as a public surface; auth-only affordances (notifications, account menu, admin entry) are hidden when the visitor is unauthenticated. Awards Information and Sun* Kudos - Live board both require auth (per test case ID-1) — unauthenticated requests redirect to `/login`. The Countdown — Prelaunch page sits **above** all of these: while its gating flag is on, server/middleware funnels every request (Login, Homepage, Awards, Kudos, etc.) to the pre-launch teaser. Flipping the flag off (manually or automatically at `eventStart`) restores normal routing.
 
@@ -157,6 +161,9 @@ flowchart TD
 | /users/search?q= | GET | Sun* Kudos - Live board (search overlays) | Search Sunners by name/department for the two "Tìm kiếm sunner" CTAs |
 | /users/leaderboard?prizeBoxes=true&limit=10 | GET | Sun* Kudos - Live board (D.3) | Top 10 Sunners receiving prizes |
 | /secret-boxes/next | POST | Sun* Kudos - Live board (D.1.8 "Mở quà") | Open the next unopened secret box — transitions into the Open-secret-box flow |
+| /kudos | POST | Viết Kudo (modal "Gửi") | Submit a new Kudo (receiverId, content, hashtags[], imageIds[], isAnonymous) — on 2xx the modal closes and the Live board prepends the new card |
+| /hashtags | GET | Viết Kudo (E "Hashtag" dropdown) | List selectable hashtags (also used by Dropdown Hashtag filter on the Live board) |
+| /uploads | POST | Viết Kudo (F "+ Image" attachment) | Upload an image attachment (≤5 per Kudo); returns the asset id referenced by `POST /kudos` |
 | /notifications | GET | Homepage SAA (panel open) | Notification list |
 | /notifications/unread-count | GET | Homepage SAA, Awards Information, Sun* Kudos | Drive bell badge |
 | /i18n/locales | GET (optional) | Login | Load language resources for the language switcher |
@@ -171,6 +178,7 @@ flowchart LR
         Login[Login Screen]
         Home[Homepage SAA]
         Kudos[Sun* Kudos - Live board]
+        WriteKudo[Viết Kudo modal]
     end
 
     subgraph API["Backend API"]
@@ -181,6 +189,7 @@ flowchart LR
         KudosAPI[Kudos Service]
         SecretBoxAPI[Secret Box Service]
         NotifAPI[Notification Service]
+        UploadAPI[Upload Service]
     end
 
     subgraph IdP["Identity Provider"]
@@ -212,6 +221,11 @@ flowchart LR
     Kudos -->|GET /users/leaderboard| UserAPI
     Kudos -->|POST /secret-boxes/next| SecretBoxAPI
     Kudos -->|GET /notifications/unread-count| NotifAPI
+
+    WriteKudo -->|GET /users/search?q=| UserAPI
+    WriteKudo -->|GET /hashtags| KudosAPI
+    WriteKudo -->|POST /uploads| UploadAPI
+    WriteKudo -->|POST /kudos| KudosAPI
 ```
 
 ---
@@ -256,6 +270,7 @@ flowchart LR
 | 2026-05-11 | Added Countdown — Prelaunch page | Countdown — Prelaunch page (8PJQswPZmU) | Pre-launch teaser frame with "Sự kiện sẽ bắt đầu sau" caption + DAYS/HOURS/MINUTES tiles. No header/footer/CTAs/email-capture. Public; gated above the app via env/middleware flag (TBD). Shares the same event-start datetime source as the Homepage countdown. Flow file: [spec](../specs/8PJQswPZmU-countdown-prelaunch/screen.md). |
 | 2026-05-11 | Implemented Countdown — Prelaunch page | Countdown — Prelaunch page | Shipped at `/coming-soon`. Countdown component extracted to `components/countdown/` (shared with Homepage hero) and extended with `subtitle`, `liveRegion`, and `variant: 'hero' \| 'prelaunch'` props plus a `visibilitychange` resync in `subscribe()` (FR-003). New i18n keys `countdown.prelaunchCaption` and `countdown.liveRegionTemplate` in both bundles. Background image at `public/assets/countdown/images/background.png`. Middleware `PUBLIC_PATHS` opened for `/coming-soon`. Page does not import any auth code (FR-009). The PRELAUNCH_MODE gate is still a separate follow-up. |
 | 2026-05-11 | Added Sun* Kudos - Live board | Sun* Kudos - Live board (MaZUn5xHXZ) | Long-scroll authenticated landing page for the Sun* Kudos campaign at `/kudos`. Resolves the previously-TBD target of Homepage hero "ABOUT KUDOS" CTA, the Sun* Kudos header/footer nav, and the shared `D1_Sunkudos` promo "Chi tiết" button (used by both Homepage and Awards Information). Five panels under the shared Header / Footer: A_KV Kudos hero ("Hệ thống ghi nhận và cảm ơn" + KUDOS wordmark), two pill CTAs (write Kudo / search Sunner — componentId 186:2757), B_Highlight carousel ("2/5" pagination), B.7_Spotlight pan/zoom "388 KUDOS" board with live activity ticker + inline search, and C_All kudos two-column body (KUDO Post feed component 256:5231 ×4 + D right rail with stats panel 256:6756 ×5, "Mở quà" button 186:1567, and Top 10 leaderboard). Auth-gated (same model as Awards Information). Many downstream targets (Viết Kudo, View Kudo, profiles, secret-box chain, hashtag filter, search overlay) are not yet discovered. Flow file: `screen_specs/sun-kudos-live-board.md`. |
+| 2026-05-12 | Added Viết Kudo (Send-Kudos dialog) | Viết Kudo (ihQ26W78P2) | Modal overlay launched from the Live board's `A.1_Button ghi nhận` (`2940:13449`) write-Kudos input — **not a separate route**. Form items: A title "Gửi lời cám ơn và ghi nhận đến đồng đội"; B "Người nhận" required search/autocomplete (B.1 label / B.2 search field, hits `GET /users/search?q=`); C rich-text toolbar (C.1 bold, C.2 italic, C.3 strike, C.4 number, C.5 link, C.6 quote); D textarea with "@mention" support + D.1 helper "Bạn có thể '@ + tên' để nhắc tới đồng nghiệp khác"; E "Hashtag" chips (1–5 required, "+ Hashtag" opens dropdown, "Tối đa 5"); F "Image" attachments (optional, ≤5, "+ Image" hidden once 5 reached, per-thumbnail "x" delete); G "Gửi ẩn danh" toggle; H footer with H.1 "Hủy" (closes modal, discards) and H.2 "Gửi" (disabled until B + D + E pass, submits POST /kudos, closes on success, Live board prepends the new card). New APIs predicted: `POST /kudos`, `GET /hashtags`, `POST /uploads`. Flow file: `screen_specs/viet-kudo.md` (TBD). |
 
 ---
 
@@ -267,7 +282,7 @@ flowchart LR
 - [ ] Decide pre-launch gating mechanism (env flag vs `/event/config` flag vs middleware time check) — still open; the screen is shipped at `/coming-soon` but the gate's traffic-funneling logic is a separate follow-up
 - [x] Align Prelaunch countdown source with Homepage countdown — done; both screens read `NEXT_PUBLIC_EVENT_STARTS_AT` via the same `getEventConfig()` helper from `lib/content/event.ts`
 - [x] Discover Sun* Kudos screen (target of hero CTA, header/footer nav, Kudos block CTA) — completed 2026-05-11 (Sun* Kudos - Live board, `MaZUn5xHXZ`)
-- [ ] Discover Viết Kudo (`ihQ26W78P2`) — target of the primary write-Kudo CTA on the Live board
+- [x] Discover Viết Kudo (`ihQ26W78P2`) — completed 2026-05-12 (modal overlay opened from `A.1_Button ghi nhận` on the Live board)
 - [ ] Discover View Kudo (`onDIohs2bS`) — target of KUDO Post card body / "about link"
 - [ ] Discover Profile bản thân (`3FoIx6ALVb`) and Profile người khác (`w4WUvsJ9KI`) — target of avatar / Spotlight name / leaderboard clicks
 - [ ] Discover Open secret box chain (`J3-4YFIpMM` → `K-LuEblC08` → `SOzErYSp_S`) — target of D.1.8 "Mở quà" on the Live board
