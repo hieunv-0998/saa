@@ -1,25 +1,89 @@
 import 'server-only';
 
+import { getStarLevel } from '@/lib/kudos/star-levels';
 import type { UserSummary } from '@/types/kudos';
 
 /**
  * Server-side Sunner directory search. Backs `A.2` user-search overlay
  * (resolved Q14 — `B.7.3` Spotlight inline filter is client-only, no API).
  *
- * SCAFFOLD — implementation lands in US13 (Phase 12).
+ * TEMPORARY mock body — returns deterministic UserSummary matches from
+ * the hard-coded Sunner roster. Swap to a typed Supabase query once the
+ * profiles table is populated.
  */
 
 export interface SearchUsersArgs {
   /** Already-validated query (1..100 chars). */
   q: string;
   /** Used to exclude the viewer from their own search results. */
-  viewerId: string;
+  viewerId: string | null;
   /** Max rows returned (default 20). */
   limit?: number;
 }
 
-export async function searchUsers(
-  _args: SearchUsersArgs,
-): Promise<UserSummary[]> {
-  throw new Error('searchUsers: not implemented (US13 / Phase 12)');
+const MOCK_ROSTER = [
+  'Đỗ Hoàng Hiệp',
+  'Mai Phương Thúy',
+  'Nguyễn Bá Chức',
+  'Lê Kiều Trang',
+  'Dương Thúy An',
+  'Nguyễn Hoàng Linh',
+  'Nguyễn Văn Quy',
+  'Trần Thị Mai',
+  'Hồ Quang Hiếu',
+  'Phạm Quỳnh Anh',
+  'Lý Minh Tâm',
+  'Vũ Quốc Đạt',
+  'Nguyễn Phương Lan',
+  'Đoàn Hoài Nam',
+  'Hoàng Diệu Linh',
+  'Trịnh Văn Khôi',
+  'Phan Thanh Hà',
+  'Bùi Thị Hồng',
+  'Lê Anh Tú',
+  'Tống Văn Bình',
+  'Nguyễn Đức Hùng',
+  'Trần Khánh Linh',
+  'Đặng Quang Vinh',
+  'Lê Mỹ Hạnh',
+  'Phạm Văn Đức',
+];
+
+const MOCK_DEPARTMENTS = [
+  { id: 'dept-engineering', name: 'Engineering', slug: 'engineering', displayOrder: 20 },
+  { id: 'dept-design', name: 'Design', slug: 'design', displayOrder: 30 },
+  { id: 'dept-marketing', name: 'Marketing', slug: 'marketing', displayOrder: 10 },
+  { id: 'dept-product', name: 'Product', slug: 'product', displayOrder: 40 },
+];
+
+const MOCK_AVATARS = [
+  '/assets/sun-kudos/images/avatar-sample-1.png',
+  '/assets/sun-kudos/images/avatar-sample-2.png',
+  null,
+];
+
+export async function searchUsers({
+  q,
+  viewerId,
+  limit = 20,
+}: SearchUsersArgs): Promise<UserSummary[]> {
+  const needle = q.trim().toLowerCase();
+  if (needle.length === 0) return [];
+  const results: UserSummary[] = [];
+  for (let i = 0; i < MOCK_ROSTER.length && results.length < limit; i++) {
+    const name = MOCK_ROSTER[i];
+    if (!name.toLowerCase().includes(needle)) continue;
+    const userId = `mock-roster-user-${i}`;
+    if (userId === viewerId) continue;
+    const received = 14 + (i * 6) % 60;
+    results.push({
+      id: userId,
+      fullName: name,
+      avatarUrl: MOCK_AVATARS[i % MOCK_AVATARS.length],
+      department: MOCK_DEPARTMENTS[i % MOCK_DEPARTMENTS.length],
+      kudosReceivedCount: received,
+      starLevel: getStarLevel(received),
+    });
+  }
+  return results;
 }

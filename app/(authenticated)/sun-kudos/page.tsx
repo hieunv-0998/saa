@@ -19,6 +19,8 @@ import {
 } from '@/lib/kudos/queries';
 import { KUDOS_PAGE_SIZE_DEFAULT } from '@/lib/kudos/validation';
 import { filterCacheKey } from '@/lib/kudos-board/url-state';
+import { ComposeCta } from '@/components/kudos/compose-cta';
+import { SearchSunnerCta } from '@/components/kudos/search-sunner-cta';
 import { KudosBoardClient } from './kudos-board-client';
 import type { MyStats } from '@/types/kudos';
 
@@ -184,6 +186,18 @@ function KudosHero() {
         priority
         className="h-auto w-full max-w-[593px]"
       />
+      {/*
+        Dual CTA row — `Button chuc nang` (2940:13448). Write Kudos pill on
+        the left (A.1), Search profile Sunner pill on the right (A.2).
+      */}
+      <div className="flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:gap-4">
+        <div className="flex-1">
+          <ComposeCta />
+        </div>
+        <div className="flex-1 sm:max-w-[280px]">
+          <SearchSunnerCta />
+        </div>
+      </div>
     </header>
   );
 }
