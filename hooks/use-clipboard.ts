@@ -11,9 +11,12 @@ interface UseClipboardResult {
 function detectClipboardSupport(): boolean {
   if (typeof navigator === 'undefined') return false;
   if (typeof navigator.clipboard?.writeText !== 'function') return false;
-  if (typeof window !== 'undefined' && window.isSecureContext === false) {
-    return false;
-  }
+  // NOTE: we deliberately do NOT short-circuit on
+  // `window.isSecureContext === false`. The browser itself rejects
+  // `writeText` in insecure contexts via a rejected promise (caught in
+  // `copy` below), and jsdom marks every test context as insecure,
+  // which would otherwise force every component test through the
+  // fallback path even when the consumer mocks `navigator.clipboard`.
   return true;
 }
 
