@@ -12,7 +12,7 @@ Ship the Sun\* Kudos Live Board (Figma frame `MaZUn5xHXZ`) at the existing canon
 
 **Primary requirement** (per spec): authenticated Sunners can browse highlight + all Kudos, send Kudos via a dialog, like other Kudos (with special-day +2 bookkeeping), search/navigate to profiles, explore the Spotlight name-cloud, view personal stats, and open Secret Boxes.
 
-**Technical approach**: build the screen as a Server Component that prefetches all initial data (Highlight, page-1 of feed, Spotlight nodes, activity ticker, stats, leaderboard), hydrate that into **TanStack Query v5** on the client to enable `refetchOnWindowFocus` revalidation (per resolved Q8) and optimistic like updates (FR-013). Filters and feed pagination drive URL search-params. No real-time / WebSocket / SSE channels.
+**Technical approach**: build the screen as a Server Component that prefetches all initial data (Highlight, **first batch** of feed, Spotlight nodes, activity ticker, stats, leaderboard), hydrate that into **TanStack Query v5** on the client to enable `refetchOnWindowFocus` revalidation (per resolved Q8) and optimistic like updates (FR-013). Filters drive URL search-params (`?hashtag=&department=`). The **All Kudos feed uses a manual `Load more` button** (revamped Q7 resolution, 2026-05-12) — the accumulator is held in client state and is NOT serialised to the URL. No real-time / WebSocket / SSE channels.
 
 > **Route alignment**: the spec uses `/kudos` colloquially; the canonical path **already wired into Homepage SAA + Awards Information via `ROUTES.sunKudos`** is `/sun-kudos` (see [`lib/routes.ts:6`](../../../lib/routes.ts#L6) and 5 referencing call sites). Plan locks `/sun-kudos`; spec callouts to `/kudos` are read as the same surface.
 
@@ -44,7 +44,7 @@ Ship the Sun\* Kudos Live Board (Figma frame `MaZUn5xHXZ`) at the existing canon
 | §I file ≤300 lines, single responsibility               | The page is large; split aggressively. Hero/CTA, Filter, Carousel, Spotlight, Feed, Sidebar, Pagination, Kudos Card, etc. are separate files under `components/kudos/`. No file expected >250 lines.                                                                                                       |
 | §I PascalCase components / kebab-case files             | `components/kudos/highlight-carousel.tsx` exports `HighlightCarousel`; matches Awards Information convention.                                                                                                                                                                                              |
 | §I camelCase identifiers / SCREAMING_SNAKE constants    | Followed (e.g., `KUDOS_PAGE_SIZE = 20`).                                                                                                                                                                                                                                                                  |
-| §II Server Components default                           | `app/(authenticated)/sun-kudos/page.tsx` is an async Server Component. `'use client'` is opt-in for: heart toggle, carousel arrows, pan/zoom, search overlay, filter dropdown, image lightbox, pagination control. Most data fetching happens server-side.                                                  |
+| §II Server Components default                           | `app/(authenticated)/sun-kudos/page.tsx` is an async Server Component. `'use client'` is opt-in for: heart toggle, carousel arrows, pan/zoom, search overlay, filter dropdown, image lightbox, **All Kudos `Load more` accumulator**. Initial fetch happens server-side; subsequent batches go through `GET /api/kudos`.                                  |
 | §II `@supabase/ssr` server client                       | All `lib/kudos/*` queries use `createClient()` from [`lib/supabase/server.ts`](../../../lib/supabase/server.ts).                                                                                                                                                                                          |
 | §II thin route handlers                                 | `app/api/kudos/route.ts`, `app/api/kudos/:id/like/route.ts`, `app/api/users/search/route.ts` are <40 LOC each — they do Zod input, auth check, delegate to `lib/kudos/*`, return JSON.                                                                                                                     |
 | §II RLS enabled on user-facing tables                   | Migration enables RLS on all 7 new tables; policies authored alongside (see Architecture → Backend → DB).                                                                                                                                                                                                |
@@ -131,7 +131,7 @@ Ship the Sun\* Kudos Live Board (Figma frame `MaZUn5xHXZ`) at the existing canon
   - `lib/kudos/validation.ts` — Zod schemas.
   - `lib/users/search.ts` — backs `A.2` overlay (Q14 keeps this server-side only).
 - **API routes** (thin wrappers per §II — Route Handlers, NOT Server Actions, so the Kudos board's data path is uniform and observable via DevTools network panel):
-  - `GET /api/kudos` — paginated feed (`?page=N&limit=20&hashtag=…&department=…`). Response: `{ items, page, limit, total, totalPages }`.
+  - `GET /api/kudos` — batched feed (`?page=N&limit=20&hashtag=…&department=…`). Response: `{ items, page, limit, total, totalPages }`. Called on screen mount (page=1) AND on every `Load more` click (page=N+1).
   - `POST /api/kudos` — create new Kudos (called by the send-Kudos dialog stub). Body validated by Zod (recipient_id, message, hashtags[], image paths[]).
   - `GET /api/kudos/highlight` — top-5 Kudos by `like_count` (filter-aware).
   - `GET /api/kudos/spotlight` — recipient nodes + total `<N> KUDOS` (filter-aware).
@@ -226,7 +226,7 @@ components/
     ├── spotlight-search.tsx            # B.7.3 in-place filter (no API)
     ├── spotlight-pan-zoom.tsx          # B.7.2 toggle
     ├── activity-ticker.tsx             # Inside B.7
-    ├── all-kudos-feed.tsx              # C.2 list + pagination
+    ├── all-kudos-feed.tsx              # C.2 list + manual `Load more` button (accumulator client state)
     ├── kudos-card.tsx                  # C.3 / C.5–C.7
     ├── kudos-card-image-strip.tsx      # C.3.6
     ├── kudos-card-actions.tsx          # C.4 heart + copy-link
@@ -324,7 +324,7 @@ tests/
 ### Phase 2 — Core (P1 user stories)
 
 7. **US12 first (shared chrome)** — verify `SiteHeader` highlights `Sun* Kudos` as active when the user is on `/sun-kudos` (already wired; needs an integration test confirming the variant).
-8. **US9 — All Kudos feed with pagination** (P1, foundational data path): `app/(authenticated)/sun-kudos/page.tsx` Server Component fetches page 1 via `getAllKudosPage`. `all-kudos-feed.tsx` + `kudos-card.tsx` + `pagination.tsx` ship together. URL state via `kudos-board/url-state.ts`. Empty state. Lightbox + 5-line clamp + 5-hashtag clamp.
+8. **US9 — All Kudos feed with `Load more`** (P1, foundational data path): `app/(authenticated)/sun-kudos/page.tsx` Server Component fetches the first batch via `getAllKudosPage`. `all-kudos-feed.tsx` (client) accumulates batches in state; clicking `Load more` fetches the next via `GET /api/kudos?page=N` and appends. `kudos-card.tsx` ships alongside. Filters use `kudos-board/url-state.ts` (filters only — no page). Empty state. Lightbox + 5-line clamp + 5-hashtag clamp.
 9. **US2 — Highlight Kudos carousel** (P1): server-prefetch top-5; client carousel state; `n / N` indicator; disabled-end arrows.
 10. **US3 — Hashtag + Phòng ban filters** (P1): two combobox dropdowns sharing URL params; click-on-chip behaviour (`B.4.3` / `C.3.7`). Q3 (AND vs OR) defaulted to **AND** with a TODO comment until product confirms.
 11. **US4 — Like / Unlike** (P1): `useMutation` with optimistic local update; sender-disabled check; special-day +2 surfaced via the API response so client doesn't need to know the rule. Server-side `likes` insert returns `credit_amount` for refund-on-unlike correctness (FR-015).
@@ -342,7 +342,7 @@ tests/
 ### Phase 4 — P3 + Polish
 
 19. **US11 — Sidebar leaderboards**: `D.3` ships unconditionally; `D.2` rank-up leaderboard conditional on Q13 — code is conditional behind a `RANKUP_LEADERBOARD_ENABLED` flag.
-20. **Edge cases sweep**: out-of-range `?page=99` clamps to last page; stale ticker rows; missing `D.2`; clipboard unavailable; sender-disabled heart; empty system on launch day; carousel <5 entries.
+20. **Edge cases sweep**: `Load more` while a previous fetch is in flight is a no-op; 5xx / network error returns the button to idle state + surfaces a retry toast (loaded batches stay visible); stale ticker rows; missing `D.2`; clipboard unavailable; sender-disabled heart; empty system on launch day; carousel <5 entries.
 21. **A11y sweep**: heading order, combobox listbox patterns, `aria-pressed`, ticker `aria-live="polite"` throttling, Esc-to-close uniformity, ensure `<Image>` everywhere with explicit `width`/`height`.
 22. **Performance budgets** (per spec SC-002 and SC-003):
     - **TTI**: page renders Highlight (≤5 cards) + first 20 All Kudos cards within Lighthouse "Fast 3G" budget of <2 s on the first paint. Measured via `next build && next start` against the Lighthouse CI script; budget enforced as a follow-up CI gate.
@@ -363,7 +363,7 @@ Phases 2–3 are **vertical slices**: each user story ships migration→service�
 - [x] **Component / module interactions**: page composes 15+ components; covered by integration tests rendering `<SunKudosBoard>` against a mocked QueryClient.
 - [x] **External dependencies**: Supabase (via `@supabase/ssr`) — covered by integration tests that hit the **local Supabase test instance** (via `supabase start`), NOT mocks (per the constitution's preference for real DB in integration tests).
 - [x] **Data layer**: RLS policy validation — every policy authored gets an integration test asserting both the allowed and forbidden code paths.
-- [x] **User workflows**: send-Kudos → appears in feed; like → count increments + sender hearts +1/+2; pagination → page-2 URL deep-link restores; filter change → both lists update; refocus → ticker revalidates.
+- [x] **User workflows**: send-Kudos → appears in feed; like → count increments + sender hearts +1/+2; `Load more` → next batch appended without re-rendering loaded cards; filter change → feed accumulator resets to first batch; refocus → ticker revalidates.
 
 ### Test categories
 
@@ -399,13 +399,13 @@ Phases 2–3 are **vertical slices**: each user story ships migration→service�
    - [ ] Click `Next` on carousel → indicator `2/5`.
    - [ ] Click heart on a Kudos sent by another user → count `+1`, optimistic; server resolves; re-render shows persisted state.
    - [ ] Click hashtag chip on a card → URL gains `?hashtag=<id>&page=1`, both lists update.
-   - [ ] Click page-2 in pagination → URL `?page=2`; feed re-renders.
+   - [ ] Click `Load more` → second batch appended; previously-loaded cards remain in place.
    - [ ] Type in `A.2` overlay → debounced GET; select a Sunner → navigate to `/users/:id`.
 2. **Error handling**
    - [ ] `/api/kudos` 500 → feed error banner; rest of page remains usable.
    - [ ] Heart toggle 409 (already liked due to race) → reconcile local state; no UI flicker.
    - [ ] Clipboard unavailable → fallback toast.
-   - [ ] `?page=99` clamps to last page (URL rewritten).
+   - [ ] `Load more` after every batch loaded → button hidden; final `items.length === total`.
 3. **Edge cases**
    - [ ] Empty system on launch day → all empty states render; CTA still prominent.
    - [ ] Sender's own Kudos → heart disabled (ARIA + interactive).

@@ -18,7 +18,7 @@ The screen has five major regions (top → bottom, in DOM order):
 1. **Global header** (shared with Homepage SAA / Awards Information) — logo, primary nav, language switcher, notification bell, account menu.
 2. **A — KV Kudos banner + dual-CTA row** — hero with the title `Hệ thống ghi nhận và cảm ơn` plus the `Button chuc nang` row (`2940:13448`) holding two pill CTAs side-by-side: a write-Kudos pill (`A.1`, `2940:13449`) that opens the send-Kudos dialog, and a `Tìm kiếm profile Sunner` pill (`A.2`, `2940:13450`) that opens the user-search overlay (server-backed via `GET /api/users/search`).
 3. **B — Highlight Kudos + Spotlight board** — top-5 most-liked Kudos in a carousel, plus an interactive name-cloud of every recipient (the Spotlight) with a live activity ticker (`HH:MMPM <Sunner> đã nhận được một Kudos mới`) and an inline `Tìm kiếm sunner` input that filters the on-canvas Spotlight nodes client-side; the Highlight Kudos carousel and the All Kudos feed share the same Hashtag / Phòng ban filter pair.
-4. **C — All Kudos feed** — numbered-pagination list of every Kudos card.
+4. **C — All Kudos feed** — incremental list of every Kudos card with a manual `Load more` button at the bottom (resolved Q7 revamp 2026-05-12).
 5. **D — Sidebar** — personal stats (Kudos received/sent, hearts, secret boxes opened/unopened), `Mở quà` button, and the `D.3` "10 SUNNER NHẬN QUÀ MỚI NHẤT" leaderboard. The `D` design item description also names a second "10 SUNNER CÓ SỰ THĂNG HẠNG MỚI NHẤT" rank-up leaderboard, but no `D.2` node is present in the current frame tree — see **Q13**.
 6. **Global footer** (copyright `Bản quyền thuộc về Sun* © 2025`).
 
@@ -196,24 +196,24 @@ The Spotlight is an interactive name-cloud of every Kudos recipient in the syste
 
 ### User Story 9 — Browse the All Kudos feed (Priority: P1)
 
-A user browses the All Kudos list, navigates between pages using a **numbered pagination control** at the bottom of the feed, and sees the feed re-render with the next page of Kudos (the page parameter is reflected in the URL so the choice is shareable / back-button-safe).
+A user browses the All Kudos list, which loads an initial batch on page mount and exposes a **`Load more` button** at the bottom that appends the next batch on click. The pattern is "load more" (manual click only, no auto-trigger / IntersectionObserver), so it's keyboard- and reduced-motion-friendly out of the gate.
 
 **Why this priority**: The All Kudos feed is the canonical browsing surface for every Kudos sent. It must support thousands of entries without paying the cost of a single page load.
 
-**Independent Test**: On page load with ≥21 Kudos in the system (page size 20), verify the first 20 Kudos render plus a pagination control showing at least `1 / N` (or `«  1  2  3  …  N  »`). Click `2` → feed re-fetches and shows Kudos 21–40; URL updates to `/kudos?page=2`. Click `Prev`/`Next` → page steps by ±1. On the first page, `Prev` is disabled; on the last page, `Next` is disabled. Verify the sidebar (`D`) scrolls independently (per `D` description: "Sidebar có scroll độc lập").
+**Independent Test**: On page load with ≥21 Kudos in the system (batch size 20), verify the first 20 Kudos render plus a `Load more` button. Click `Load more` → 20 additional cards append at the bottom, the button stays (or hides when all loaded). When all batches are loaded, the button disappears entirely (no "No more" sentinel). Verify the sidebar (`D`) scrolls independently (per `D` description: "Sidebar có scroll độc lập").
 
 **Acceptance Scenarios**:
 
-1. **Given** the All Kudos feed renders on page load, **When** the user clicks a page number / Prev / Next in the pagination control, **Then** the feed re-fetches the requested page and re-renders without a full page reload, and the URL search-param `page` is updated (test case `9dfda316-d4e0-4e30-a453-9733c8d22849`).
-2. **Given** the user is on page 1, **When** the pagination control renders, **Then** the `Prev` control is disabled.
-3. **Given** the user is on the last page (`page === ceil(total/limit)`), **When** the pagination control renders, **Then** the `Next` control is disabled.
-4. **Given** the user navigates to `/kudos?page=N` directly, **When** the page mounts, **Then** the feed renders page `N` of results (deep-link support).
-5. **Given** the user changes a filter (Hashtag / Phòng ban / hashtag-chip click), **Then** the page resets to `page=1` and the URL search-params reflect both the new filter and `page=1`.
-6. **Given** the system has zero Kudos (overall or under the active filter), **When** the feed renders, **Then** the empty-state message `Hiện tại chưa có Kudos nào.` is shown and the pagination control is hidden (test cases `9dfda316-d4e0-4e30-a453-9733c8d22849`, `926d92a5-ab21-4027-9177-1d9e087f9c0f`).
-7. **Given** the feed is rendered, **When** the user scrolls the sidebar `D`, **Then** the sidebar scrolls **independently** of the main feed (its own scroll container).
-8. **Given** an All Kudos card renders, **When** the user clicks any image thumbnail in `C.3.6_Image đính kèm`, **Then** the full-size image opens in a lightbox (test case `f9b68ffa-2c91-4dbc-9b89-12e3c398025c`).
-9. **Given** an All Kudos card has more text than fits in 5 lines (`C.3.5_Content`), **When** it renders, **Then** the content is truncated with `…` and clicking the card opens the detail page (per `C.3.5` description).
-10. **Given** an All Kudos card has more than 5 hashtags, **When** it renders, **Then** only 5 hashtags are shown on one line followed by `…` (per `B.4.3` / `C.3.7` descriptions).
+1. **Given** the All Kudos feed renders on page load, **When** the user clicks the `Load more` button, **Then** the next batch is fetched from `GET /api/kudos?page=N` and appended to the existing list without re-rendering the cards already on screen (test case `9dfda316-d4e0-4e30-a453-9733c8d22849`).
+2. **Given** the user has loaded every batch (`items.length >= total`), **When** the feed renders, **Then** the `Load more` button is hidden.
+3. **Given** the user changes a filter (Hashtag / Phòng ban / hashtag-chip click), **Then** the accumulator resets — only the first batch under the new filter is visible, the `Load more` button reappears if more batches exist, and the URL search-params reflect the new filter.
+4. **Given** the system has zero Kudos (overall or under the active filter), **When** the feed renders, **Then** the empty-state message `Hiện tại chưa có Kudos nào.` is shown and the `Load more` button is hidden (test cases `9dfda316-d4e0-4e30-a453-9733c8d22849`, `926d92a5-ab21-4027-9177-1d9e087f9c0f`).
+5. **Given** the feed is rendered, **When** the user scrolls the sidebar `D`, **Then** the sidebar scrolls **independently** of the main feed (its own scroll container).
+6. **Given** an All Kudos card renders, **When** the user clicks any image thumbnail in `C.3.6_Image đính kèm`, **Then** the full-size image opens in a lightbox (test case `f9b68ffa-2c91-4dbc-9b89-12e3c398025c`).
+7. **Given** an All Kudos card has more text than fits in 5 lines (`C.3.5_Content`), **When** it renders, **Then** the content is truncated with `…` and clicking the card opens the detail page (per `C.3.5` description).
+8. **Given** an All Kudos card has more than 5 hashtags, **When** it renders, **Then** only 5 hashtags are shown on one line followed by `…` (per `B.4.3` / `C.3.7` descriptions).
+9. **Given** the user clicks `Load more`, **When** the fetch is in flight, **Then** the button is disabled and shows a localised loading label (`Đang tải…` / `Loading…`); the previously-loaded cards stay visible.
+10. **Given** the `GET /api/kudos` request fails (5xx / network), **When** the failure resolves, **Then** the button returns to its idle label and a localised error toast appears so the user can retry.
 
 ---
 
@@ -302,7 +302,7 @@ A user clicks the `Tìm kiếm profile Sunner` pill CTA (`A.2`, `2940:13450`) si
 - **Clipboard API unavailable**: `Copy Link` MUST show a localised error toast rather than silently no-op (Q4).
 - **Freshness model**: the board does NOT use Supabase Realtime in v1. New Kudos / likes / leaderboard changes surface on (a) initial page load, (b) tab-focus revalidation (`refetchOnWindowFocus`), and (c) explicit user actions (filter change, manual refresh affordance — see **Q15**). Optimistic local updates still apply for the heart toggle and "send Kudos" flows so the actor sees their own change instantly.
 - **Locale handling**: every label sourced from Figma is in Vietnamese; the screen MUST support `vi` (default) and `en`. Hashtags and department names are **data** and stay as-is across locales.
-- **Pagination boundaries**: `Prev` disabled on page 1; `Next` disabled on the last page; out-of-range `?page=N` (e.g., `page=99` when only 3 pages exist) MUST clamp to the last valid page (do not show a 404 or an empty grid).
+- **Load-more boundaries**: the `Load more` button is hidden once `items.length >= total`. Pressing the button while a previous fetch is in flight is a no-op (the button is disabled during loading). A 5xx / network error returns the button to its idle state and surfaces a localised retry toast — the previously-loaded batches stay on screen.
 - **Carousel < 5 entries**: if Highlight has 1–4 entries, the indicator must read `n/n`, both arrows disabled when only one card exists, etc.
 - **Sidebar overflow**: the sidebar must support its own scroll container (per `D` description) so the leaderboards do not push the main feed.
 - **Top search CTA opened with no auth**: not reachable — the page-wide gate redirects to `/login` before `A.2` is rendered.
@@ -453,7 +453,7 @@ Each row references the Figma **Node ID** so the implementer can fetch CSS/asset
 - **FR-009**: System MUST render an interactive Spotlight word-cloud (`B.7`) of all Kudos recipients with: live total `<N> KUDOS` label, pan/zoom mode toggle, hover tooltip (name + Kudos time), click → Kudos detail page.
 - **FR-009a**: System MUST render an **activity ticker** inside the Spotlight Board, listing recent Kudos events in the format `HH:MMPM <Sunner> đã nhận được một Kudos mới`, newest first. Backed by `GET /api/kudos/activity`. The ticker revalidates on tab focus (`refetchOnWindowFocus`) and on manual refresh — no real-time / WebSocket / SSE channel in v1. Visible row count is capped (FIFO); the ticker container is `aria-live="polite"` with announcements throttled to no more than ~1 per 5 s.
 - **FR-010**: The Spotlight search input (`B.7.3`) MUST: have placeholder `Tìm kiếm`; enforce `maxLength=100`; on submit reject empty input with a required-field error; reject `>100` chars with a length error; and on a valid submit **filter the Spotlight nodes on the canvas in place — entirely client-side, with no API call** (resolved per Q14). Matching nodes are highlighted; non-matching nodes are dimmed. Clearing the input restores the full Spotlight.
-- **FR-011**: System MUST render the All Kudos feed (`C`) with **numbered pagination** (page size = 20 by default; final value TBD with backend). The pagination control sits at the bottom of the feed with `Prev`, numbered page links, and `Next`. The current page is reflected in the URL search-param `?page=N` for deep-linking. Changing any filter resets to `page=1`. Card content clamps to 5 lines + `…`; hashtags clamp to 5 + `…`; image gallery shows up to 5 thumbnails; clicking a thumbnail opens the full-size image. Empty state: `Hiện tại chưa có Kudos nào.` (pagination control is hidden when the result set is empty).
+- **FR-011**: System MUST render the All Kudos feed (`C`) as a single growing list with a manual `Load more` button at the bottom (revamped from numbered pagination 2026-05-12). Initial batch size = 20 (final value TBD with backend). Clicking `Load more` fetches the next batch via `GET /api/kudos?page=N` and appends it to the existing list without re-rendering already-loaded cards. The button is disabled while a fetch is in flight (showing a localised "Loading…" label) and is **hidden** once `items.length >= total`. Changing any filter resets the accumulator (only the first batch under the new filter is visible). Card content clamps to 5 lines + `…`; hashtags clamp to 5 + `…`; image gallery shows up to 5 thumbnails; clicking a thumbnail opens the full-size image. Empty state: `Hiện tại chưa có Kudos nào.` (`Load more` hidden when the result set is empty).
 - **FR-012**: Each Kudos card (Highlight and All Kudos) MUST display: sender info (avatar, name, department, star count), recipient info (same), timestamp `HH:mm - MM/DD/YYYY`, kudos content (clamped), hashtag list (clamped), heart count + heart icon, `Copy Link`, and on Highlight cards `Xem chi tiết`.
 - **FR-013**: Clicking the heart icon MUST: toggle like state (`active`/`inactive`); increment/decrement the displayed count; credit / refund the sender's heart balance by 1 (or 2 on admin-configured special days). The like is persisted server-side with a unique constraint on `(user_id, kudos_id)`.
 - **FR-014**: A sender MUST NOT be able to like their own Kudos — the heart icon is rendered disabled when the viewer is the sender.
@@ -472,7 +472,7 @@ Each row references the Figma **Node ID** so the implementer can fetch CSS/asset
 
 ### Technical Requirements
 
-- **TR-001**: Card lists (Highlight, All Kudos, Spotlight) MUST avoid full-page reloads on filter / pagination / like / unlike — use Next.js Server Actions and React mutations.
+- **TR-001**: Card lists (Highlight, All Kudos, Spotlight) MUST avoid full-page reloads on filter / load-more / like / unlike — use Next.js Server Actions or thin Route Handlers consumed via `fetch` from client components.
 - **TR-002**: Server MUST enforce: a user cannot like their own Kudos; a user can like each Kudos at most once; the heart-credit-amount per like is persisted; only authenticated users can write (RLS per constitution §IV).
 - **TR-003**: All inputs (`A.1` message, `B.7.3` search, dialog form) MUST be validated server-side via Zod (constitution §II).
 - **TR-004**: Spotlight must render performantly with thousands of nodes — server-render the initial dataset and lazy-load detail data per node (Q9).
@@ -497,7 +497,7 @@ Each row references the Figma **Node ID** so the implementer can fetch CSS/asset
 | Endpoint                                     | Method | Purpose                                                                                                                                                              | Triggered by                                                       | Status     |
 | -------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------- |
 | `/api/kudos/highlight`                       | GET    | Return top-5 Kudos by like count, with optional `?hashtag=…&department=…` filters. Each Kudos hydrated with sender/recipient profile, hashtags, like count, viewer-has-liked. | Screen mount; Hashtag / Phòng ban filter change                    | Predicted  |
-| `/api/kudos`                                 | GET    | Paginated All Kudos feed. Query params: `?page=N&limit=20&hashtag=…&department=…`. Response envelope includes `{ items, page, limit, total, totalPages }` so the client can render numbered pagination. Hydrated per above.                                  | Screen mount; pagination control (page click / Prev / Next); filter change | Predicted  |
+| `/api/kudos`                                 | GET    | Batched All Kudos feed. Query params: `?page=N&limit=20&hashtag=…&department=…`. Response envelope `{ items, page, limit, total, totalPages }` lets the client decide whether to show the `Load more` button (`items.length >= total` hides it). | Screen mount (page=1); `Load more` click (page=N+1); filter change (reset to page=1) | Predicted  |
 | `/api/kudos`                                 | POST   | Create a new Kudos (from the send dialog).                                                                                                                            | Submit in the send-Kudos dialog (out of frame)                      | Predicted  |
 | `/api/kudos/:id/like`                        | POST   | Toggle like for the current viewer; server returns new state + heart-credit applied.                                                                                  | Click heart on a Kudos card                                          | Predicted  |
 | `/api/hashtags`                              | GET    | List of all hashtags for the Hashtag filter dropdown.                                                                                                                  | Open `B.1.1` Hashtag dropdown                                       | Predicted  |
@@ -528,10 +528,10 @@ Each row references the Figma **Node ID** so the implementer can fetch CSS/asset
   - Lightbox open state for image gallery (current image index).
   - Toast queue for `Copy Link` feedback.
   - Activity ticker buffer (most recent N rows, FIFO).
-- **URL state**: Hashtag filter (`?hashtag=…`), Phòng ban filter (`?department=…`), feed page (`?page=N`). Hashtag + Phòng ban filters drive **both** Highlight and All Kudos (shared filter state); `page` is scoped to All Kudos only. All three are deep-linkable and restored on load.
+- **URL state**: Hashtag filter (`?hashtag=…`), Phòng ban filter (`?department=…`). Filters drive **both** Highlight and All Kudos (shared filter state) and are deep-linkable. The All Kudos `Load more` accumulator is NOT serialised to the URL (the feed is a growing list, not addressable by `?page=N`).
 - **Server state (React Query / Server Actions revalidation)**:
   - Highlight Kudos list (per filter).
-  - All Kudos paginated list (per filter + page).
+  - All Kudos batched list — accumulator held in client state; each `Load more` click fetches the next batch and appends.
   - Hashtag dictionary + Department dictionary (long-lived cache).
   - Spotlight nodes (per filter).
   - Personal stats (`D.1`), refreshed after like / unlike / send.
@@ -596,7 +596,7 @@ Resolutions captured on **2026-05-11** (Q numbers preserved so existing in-spec 
 | # | Resolution                                                                                                                                                                                                  |
 | - | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Q1  | `/kudos` is a **fully authenticated route**. Middleware redirects unauthenticated requests to `/login` (same as Awards Information). No per-action gate, no anonymous read-only view.                       |
-| Q7  | All Kudos feed uses **numbered pagination** (URL `?page=N`), not infinite scroll. Page size 20 (final TBD with backend).                                                                                    |
+| Q7  | All Kudos feed uses a **manual "Load more" button** (revamped from numbered pagination on 2026-05-12). Initial batch + click-to-load-next; no auto-trigger / IntersectionObserver; no URL `?page=N` deep-link. Batch size 20 (final TBD with backend). |
 | Q8  | **No real-time** in v1. The board uses `refetchOnWindowFocus` + manual refresh; Supabase Realtime is deferred.                                                                                              |
 | Q12 | Hero title text is `Hệ thống ghi nhận và cảm ơn` (the TEXT-node observation, not the `list_design_items` description).                                                                                       |
 | Q14 | `A.2` and `B.7.3` are **separate experiences**: `A.2` opens a user-search overlay and calls `GET /api/users/search`; `B.7.3` is a **client-side filter** of already-loaded Spotlight nodes — no API call.   |

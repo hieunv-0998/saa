@@ -105,11 +105,11 @@
 
 ---
 
-## Phase 3: User Story 9 — All Kudos feed with numbered pagination (Priority: P1) 🎯 MVP
+## Phase 3: User Story 9 — All Kudos feed with `Load more` (Priority: P1) 🎯 MVP
 
-**Goal**: Authenticated user lands on `/sun-kudos` and browses the All Kudos feed page-by-page; URL `?page=N` is the canonical deep-link; each Kudos card renders sender/recipient info, timestamp, content (5-line clamp), hashtags (5 max), image gallery (5 max), heart count + Copy Link button.
+**Goal** *(revamped 2026-05-12 from numbered pagination to manual `Load more` — see Q7 resolution in spec)*: Authenticated user lands on `/sun-kudos` and sees the first batch (20 Kudos). A `Load more` button at the bottom of the list fetches and appends the next batch on click. The button hides when all batches are loaded.
 
-**Independent Test**: With ≥21 Kudos seeded, visit `/sun-kudos` — see Highlight skeleton (built later), feed page 1 of 20 cards, pagination control. Click `2` → URL becomes `?page=2`, feed re-fetches. Click `Prev` from page 2 → page 1. `Prev` disabled on page 1. Empty system → shows `Hiện tại chưa có Kudos nào.` and pagination is hidden. `?page=99` clamps to last page.
+**Independent Test**: With ≥21 Kudos seeded, visit `/sun-kudos` — see Highlight skeleton (built later), the first 20 cards, and a `Load more` button. Click it → 20 more cards append (existing 20 stay in place). Click again until exhausted → button hides. Empty system → shows `Hiện tại chưa có Kudos nào.` and `Load more` is hidden.
 
 ### Backend (US9)
 
@@ -122,13 +122,13 @@
 - [ ] T050 [P] [US9] Build `KudosCardImageStrip` (renders up to 5 `<Image>` thumbnails, click opens Lightbox) | components/kudos/kudos-card-image-strip.tsx, components/kudos/kudos-card-image-strip.test.tsx
 - [ ] T051 [P] [US9] Build `KudosCardActions` (heart count + heart toggle button — wired in US4 — and `Copy Link` button — wired in US5) | components/kudos/kudos-card-actions.tsx, components/kudos/kudos-card-actions.test.tsx
 - [ ] T052 [US9] Build `KudosCard` (composes sender/recipient `Avatar` + name + star `Badge`, `formatKudosTimestamp`, 5-line content clamp, hashtag chip row clamped to 5 + `…`, image strip, actions bar) | components/kudos/kudos-card.tsx, components/kudos/kudos-card.test.tsx
-- [ ] T053 [US9] Build `AllKudosFeed` (consumes `useQuery(kudosKeys.list(filter, page))`, renders skeleton/empty/list states, Pagination primitive at bottom, URL-state aware, clamps `?page` to `totalPages`) | components/kudos/all-kudos-feed.tsx, components/kudos/all-kudos-feed.test.tsx
+- [ ] T053 [US9] Build `AllKudosFeed` (accepts `initial: PaginatedKudos` from Server Component; accumulates batches in client state; `Load more` button fetches next via `GET /api/kudos?page=N+1`; hides button when `items.length >= total`; renders `Hiện tại chưa có Kudos nào.` empty state when initial batch is empty) | components/kudos/all-kudos-feed.tsx, components/kudos/all-kudos-feed.test.tsx
 - [ ] T054 [US9] Create route loading skeleton | app/(authenticated)/sun-kudos/loading.tsx
 - [ ] T055 [US9] Create route error boundary (generic error UI with retry) | app/(authenticated)/sun-kudos/error.tsx
 - [ ] T056 [US9] Create board client wrapper (`HydrationBoundary` + section layout grid for hero / Highlight / Spotlight / Feed / Sidebar — other regions are placeholders for later stories) | app/(authenticated)/sun-kudos/kudos-board-client.tsx
 - [ ] T057 [US9] Create Server Component page (auth check via `createClient`, prefetch `getAllKudosPage` page 1 into the QueryClient, render `KudosBoardClient`) | app/(authenticated)/sun-kudos/page.tsx
-- [ ] T058 [P] [US9] Integration test: page renders feed + lightbox opens on thumbnail click + 5-line clamp + 5-hashtag clamp visible | components/kudos/all-kudos-feed.test.tsx
-- [ ] T059 [P] [US9] Integration test: deep-link `/sun-kudos?page=2` loads page 2; `?page=99` clamps to last page; empty system shows `Hiện tại chưa có Kudos nào.` | components/kudos/all-kudos-feed.test.tsx
+- [ ] T058 [P] [US9] Integration test: page renders initial batch + lightbox opens on thumbnail click + 5-line clamp + 5-hashtag clamp visible | components/kudos/all-kudos-feed.test.tsx
+- [ ] T059 [P] [US9] Integration test: `Load more` click appends next batch, button hides when all loaded, empty system shows `Hiện tại chưa có Kudos nào.` | components/kudos/all-kudos-feed.test.tsx
 
 **Checkpoint**: User Story 9 complete — feed works end-to-end. Highlight + Spotlight + Sidebar regions render as placeholders.
 
@@ -404,7 +404,7 @@
 
 ### Edge cases
 
-- [ ] T152 [P] Edge case: pagination clamp `?page=99` redirects to last valid page (verify via integration test on `/sun-kudos` route) | components/kudos/all-kudos-feed.test.tsx
+- [ ] T152 [P] Edge case: `Load more` while a previous fetch is in flight is a no-op (verify via integration test on `/sun-kudos` route) | components/kudos/all-kudos-feed.test.tsx
 - [ ] T153 [P] Edge case: empty system on launch day → all empty states render together, hero + `A.1`/`A.2` CTAs remain prominent | app/(authenticated)/sun-kudos/page.test.tsx
 - [ ] T154 [P] Edge case: special-day like → DB stores `credit_amount=2`; unlike refunds 2 (verify via integration test on real Supabase) | app/api/kudos/[id]/like/route.test.ts
 - [ ] T155 [P] Edge case: activity ticker row references a deleted Kudos/user → row degrades gracefully | components/kudos/activity-ticker.test.tsx
@@ -482,8 +482,8 @@
 ### MVP first (Recommended)
 
 1. Complete Phase 1 (asset prep) + Phase 2 (foundation).
-2. Complete Phase 3 (US9 — feed + pagination + cards).
-3. **STOP and VALIDATE**: Authenticated users can browse Kudos feed end-to-end with deep-linkable pagination, empty states, image lightbox, and clamps.
+2. Complete Phase 3 (US9 — feed + `Load more` + cards).
+3. **STOP and VALIDATE**: Authenticated users can browse the Kudos feed end-to-end with a working `Load more` accumulator, empty states, image lightbox, and 5-line/5-hashtag clamps.
 4. The MVP demo unlocks Phase 4–8 (other P1 stories) in parallel.
 5. Continue through Phase 16 polish before merge.
 
