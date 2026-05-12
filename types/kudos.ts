@@ -1,0 +1,158 @@
+/**
+ * Shared frontend types for the Sun* Kudos Live board.
+ *
+ * NOTE: these types are hand-authored to match the schema in
+ * `supabase/migrations/<timestamp>_kudos_board.sql`. Once the migration is
+ * applied and `supabase gen types typescript --local > types/database.types.ts`
+ * is rerun, the per-row types should be derived from the generated
+ * `Database['public']['Tables'][…]` instead of duplicated here.
+ */
+
+import type { StarLevel } from '@/lib/kudos/star-levels';
+
+// ---------------------------------------------------------------------------
+// Reference entities
+// ---------------------------------------------------------------------------
+
+export interface Department {
+  id: string;
+  name: string;
+  slug: string;
+  displayOrder: number;
+}
+
+export interface Hashtag {
+  id: string;
+  name: string;
+  slug: string;
+}
+
+export interface SpecialDay {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  likeCreditAmount: 1 | 2;
+  note?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// User-facing shapes (joins onto auth.users via profiles)
+// ---------------------------------------------------------------------------
+
+export interface UserSummary {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+  department: Department | null;
+  /** Cached count used to derive `starLevel`. */
+  kudosReceivedCount: number;
+  starLevel: StarLevel;
+}
+
+// ---------------------------------------------------------------------------
+// Kudos card payload
+// ---------------------------------------------------------------------------
+
+export interface KudosImage {
+  id: string;
+  /** Path within the `kudos-images` Supabase Storage bucket. */
+  storagePath: string;
+  /** Public URL — populated by the service layer via `createSignedUrl`. */
+  url: string;
+  position: number;
+}
+
+export interface KudosCard {
+  id: string;
+  sender: UserSummary;
+  recipient: UserSummary;
+  message: string;
+  hashtags: Hashtag[];
+  images: KudosImage[];
+  likeCount: number;
+  createdAt: string;
+  /** True iff the current viewer has liked this Kudos (server-resolved). */
+  viewerHasLiked: boolean;
+  /** True iff the current viewer is the sender (heart disabled in UI). */
+  viewerIsSender: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Lists + paged responses (API shapes)
+// ---------------------------------------------------------------------------
+
+export interface PaginatedKudos {
+  items: KudosCard[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface SpotlightNode {
+  userId: string;
+  name: string;
+  /** Pre-computed canvas coordinates (server-allocated for deterministic layout). */
+  x: number;
+  y: number;
+  /** Visual emphasis variant chosen by the server (e.g. by Kudos-received count). */
+  variant: 'sm' | 'md' | 'lg';
+}
+
+export interface SpotlightBoard {
+  totalKudos: number;
+  nodes: SpotlightNode[];
+}
+
+export interface ActivityRow {
+  id: string;
+  kudosId: string;
+  recipientName: string;
+  occurredAt: string;
+}
+
+export interface MyStats {
+  kudosReceived: number;
+  kudosSent: number;
+  heartsReceived: number;
+  secretBoxesOpened: number;
+  secretBoxesUnopened: number;
+}
+
+export interface LeaderboardEntry {
+  user: UserSummary;
+  /** "Gifted at" / "Promoted at" — interpreted by the consumer. */
+  occurredAt: string;
+  description: string;
+}
+
+// ---------------------------------------------------------------------------
+// Filter / pagination params (mirrored on the client + server)
+// ---------------------------------------------------------------------------
+
+export interface KudosFilter {
+  hashtagId?: string | null;
+  departmentId?: string | null;
+}
+
+export interface KudosPageParams extends KudosFilter {
+  page: number;
+  limit: number;
+}
+
+// ---------------------------------------------------------------------------
+// Mutation responses
+// ---------------------------------------------------------------------------
+
+export interface ToggleLikeResult {
+  liked: boolean;
+  likeCount: number;
+  /** The credit_amount applied (1 normal, 2 special-day) — needed for refund. */
+  creditAmount: 1 | 2;
+}
+
+export interface SecretBoxOpened {
+  id: string;
+  rewardPayload: Record<string, unknown>;
+  openedAt: string;
+}
