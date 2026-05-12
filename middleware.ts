@@ -10,6 +10,15 @@ function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith('/_next/')) return true;
   if (pathname.startsWith('/assets/')) return true;
   if (pathname === '/favicon.ico') return true;
+  // Dev-only preview routes (e.g. /dev/viet-kudo for /momorph.implement-ui
+  // visual comparison). Allowed in development only — production builds
+  // never serve `/dev/*` so this branch is a no-op there.
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    pathname.startsWith('/dev/')
+  ) {
+    return true;
+  }
   // Let API route handlers decide their own auth response (JSON 401 vs
   // 200) instead of bouncing to /login with a HTML redirect, which is
   // wrong for fetch() callers.
