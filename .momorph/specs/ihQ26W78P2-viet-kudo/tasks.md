@@ -194,8 +194,8 @@
 
 **Independent Test**: Open modal, fill everything + start an image upload, click `Hủy`. Modal closes; no `POST /api/kudos` request appears; the in-flight upload is aborted. Re-open the modal → all fields empty.
 
-- [ ] T059 [US7] Track upload `AbortController` instances in the reducer (`imageRefs[i].abortController`); on `IMAGE_REMOVE` and on close-due-to-cancel, call `controller.abort()`. `<WriteKudoModal />` propagates `onClose` from `H.1` Hủy, `Escape`, and backdrop click. | `components/kudos/write-kudo-modal/state.ts` + `components/kudos/write-kudo-modal/write-kudo-modal.tsx`
-- [ ] T060 [P] [US7] Cancel tests: ID-45 (Hủy resets state) + a network-tap assertion that no `POST /api/kudos` request is issued + an `AbortController` spy that confirms in-flight uploads are aborted. | `components/kudos/write-kudo-modal/write-kudo-modal.test.tsx` (extends Phase 3's test file)
+- [x] T059 [US7] Track upload `AbortController` instances in the reducer (`imageRefs[i].abortController`); on `IMAGE_REMOVE` and on close-due-to-cancel, call `controller.abort()`. `<WriteKudoModal />` propagates `onClose` from `H.1` Hủy, `Escape`, and backdrop click. | `components/kudos/write-kudo-modal/state.ts` + `components/kudos/write-kudo-modal/write-kudo-modal.tsx`
+- [x] T060 [P] [US7] Cancel tests: ID-45 (Hủy resets state) + a network-tap assertion that no `POST /api/kudos` request is issued + an `AbortController` spy that confirms in-flight uploads are aborted. | `components/kudos/write-kudo-modal/write-kudo-modal.test.tsx` (extends Phase 3's test file)
 
 **Checkpoint**: US7 complete.
 

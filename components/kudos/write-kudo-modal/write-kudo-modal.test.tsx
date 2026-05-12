@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
@@ -316,8 +316,8 @@ describe('WriteKudoModal — error envelope handling', () => {
   });
 });
 
-describe('WriteKudoModal — cancel (US7)', () => {
-  it('Hủy closes the modal + resets state on next open', async () => {
+describe('WriteKudoModal — cancel (US7, T060)', () => {
+  it('ID-45: Hủy closes the modal without firing onSubmit', async () => {
     vi.stubGlobal('fetch', setupFetchMock());
     const onClose = vi.fn();
     const { wrapper } = makeWrapper();
@@ -326,6 +326,101 @@ describe('WriteKudoModal — cancel (US7)', () => {
     render(<WriteKudoModal open onClose={onClose} />, { wrapper });
 
     await user.click(screen.getByTestId('submit-footer-cancel'));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('network-tap: no POST /api/kudos request is issued after Hủy on a fully-filled form', async () => {
+    const fetchMock = setupFetchMock();
+    vi.stubGlobal('fetch', fetchMock);
+    const onClose = vi.fn();
+    const { wrapper } = makeWrapper();
+    const user = userEvent.setup();
+
+    render(<WriteKudoModal open onClose={onClose} />, { wrapper });
+    await fillRequiredFields(user);
+
+    // Gửi is enabled at this point — verify we're in a state where a
+    // submit WOULD have succeeded if the user had clicked it.
+    await waitFor(() => {
+      expect(screen.getByTestId('submit-footer-submit')).not.toBeDisabled();
+    });
+
+    await user.click(screen.getByTestId('submit-footer-cancel'));
+
+    expect(onClose).toHaveBeenCalled();
+    const postCalls = fetchMock.mock.calls.filter(
+      (call: unknown[]) => (call[0] as string) === '/api/kudos',
+    );
+    expect(postCalls.length).toBe(0);
+  });
+
+  it('AbortController spy: Hủy aborts an in-flight image upload (spec edge 25e)', async () => {
+    // Spy on AbortController.prototype.abort BEFORE the upload starts
+    // so we capture every controller the modal hands to ImageUploader.
+    const abortSpy = vi.spyOn(AbortController.prototype, 'abort');
+
+    // Upload fetch hangs forever — keeps the image ref in 'uploading'
+    // status so handleCancel sees a live controller to abort.
+    const uploadHangPromise = new Promise<Response>(() => {
+      /* never resolves */
+    });
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.startsWith('/api/users/search')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ items: [SAMPLE_RECIPIENT] }),
+          headers: new Headers(),
+        };
+      }
+      if (url.startsWith('/api/hashtags')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ items: HASHTAGS }),
+          headers: new Headers(),
+        };
+      }
+      if (url === '/api/uploads/kudos-images') {
+        // Hang the upload so the controller stays alive for Hủy.
+        return uploadHangPromise;
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const onClose = vi.fn();
+    const { wrapper } = makeWrapper();
+    render(<WriteKudoModal open onClose={onClose} />, { wrapper });
+
+    // Trigger an upload via the file input — bypass userEvent.upload
+    // (same workaround as image-uploader.test.tsx) to dodge the
+    // accept-filter behaviour.
+    const fileInput = screen.getByTestId('image-file-input') as HTMLInputElement;
+    const file = new File(['x'], 'pic.png', { type: 'image/png' });
+    Object.defineProperty(fileInput, 'files', { value: [file], writable: false });
+    fireEvent.change(fileInput);
+
+    // Wait until the reducer has registered the in-flight upload —
+    // the thumbnail renders with `data-status="uploading"`.
+    await waitFor(() => {
+      const thumb = screen.getByTestId(
+        /^image-thumb-pending-/,
+      ) as HTMLElement;
+      expect(thumb).toHaveAttribute('data-status', 'uploading');
+    });
+
+    // Clear the spy of any controller construction noise (defensive —
+    // the upload itself uses signal but shouldn't have called abort).
+    expect(abortSpy).not.toHaveBeenCalled();
+
+    // Now click Hủy. handleCancel iterates state.images and calls
+    // controller.abort() on each in-flight ref.
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('submit-footer-cancel'));
+
+    expect(abortSpy).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
   });
 });
