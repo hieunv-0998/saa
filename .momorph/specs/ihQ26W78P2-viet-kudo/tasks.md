@@ -128,11 +128,11 @@
 
 **Independent Test**: Open the modal, click `+ Image` × 3 (with valid `.jpg` files) → 3 thumbnails render; `+ Image` still visible. Pick 2 more → 5/5, `+ Image` hidden. Click `x` on thumbnail #2 → 4 thumbnails, `+ Image` visible.
 
-- [ ] T039 [P] [US3] Add `pLimit(n)`-style helper: a small concurrency-cap utility, ~20 LOC, hand-rolled (no new dep). Caps in-flight uploads at 3 per spec edge case 25e. | `lib/uploads/concurrency.ts` + `lib/uploads/concurrency.test.ts`
-- [ ] T040 [P] [US3] Add `useUploadKudosImage` (`useMutation` over `POST /api/uploads/kudos-images`) and `useDeleteKudosImage` (`useMutation` over `DELETE /api/uploads/kudos-images/:id`). Neither invalidates any cache. | `components/kudos/write-kudo-modal/use-image-uploads.ts`
-- [ ] T041 [US3] Build `<ImageUploader />`: file input with `accept="image/jpeg,image/png"`; client-side MIME + size guards (`IMAGE_MAX_BYTES = 10 MiB`); each file goes through the concurrency limiter from T039; pending uploads render with a spinner overlay; failed uploads render with retry + remove `x` (spec edge case 25f); `+ Image` button hides when `images.length >= 5`. | `components/kudos/write-kudo-modal/image-uploader.tsx`
-- [ ] T042 [P] [US3] ImageUploader tests covering ID-18 / ID-19 / ID-20 / ID-21 / ID-22 / ID-23 / ID-24 / ID-37 / ID-38 / ID-39 / ID-40 / ID-54 / ID-55. | `components/kudos/write-kudo-modal/image-uploader.test.tsx`
-- [ ] T043 [US3] Wire `<ImageUploader />` into `<WriteKudoModal />` between the hashtag field and the anonymous toggle (DOM order per test case ID-3). Submit waits for in-flight uploads — gate added to `isSubmitDisabled` in `state.ts`. | `components/kudos/write-kudo-modal/write-kudo-modal.tsx` + `components/kudos/write-kudo-modal/state.ts`
+- [x] T039 [P] [US3] Add `pLimit(n)`-style helper: a small concurrency-cap utility, ~20 LOC, hand-rolled (no new dep). Caps in-flight uploads at 3 per spec edge case 25e. | `lib/uploads/concurrency.ts` + `lib/uploads/concurrency.test.ts`
+- [x] T040 [P] [US3] Add `useUploadKudosImage` (`useMutation` over `POST /api/uploads/kudos-images`) and `useDeleteKudosImage` (`useMutation` over `DELETE /api/uploads/kudos-images/:id`). Neither invalidates any cache. | `components/kudos/write-kudo-modal/use-image-uploads.ts`
+- [x] T041 [US3] Build `<ImageUploader />`: file input with `accept="image/jpeg,image/png"`; client-side MIME + size guards (`IMAGE_MAX_BYTES = 10 MiB`); each file goes through the concurrency limiter from T039; pending uploads render with a spinner overlay; failed uploads render with retry + remove `x` (spec edge case 25f); `+ Image` button hides when `images.length >= 5`. | `components/kudos/write-kudo-modal/image-uploader.tsx`
+- [x] T042 [P] [US3] ImageUploader tests covering ID-18 / ID-19 / ID-20 / ID-21 / ID-22 / ID-23 / ID-24 / ID-37 / ID-38 / ID-39 / ID-40 / ID-54 / ID-55. | `components/kudos/write-kudo-modal/image-uploader.test.tsx`
+- [x] T043 [US3] Wire `<ImageUploader />` into `<WriteKudoModal />` between the hashtag field and the anonymous toggle (DOM order per test case ID-3). Submit waits for in-flight uploads — gate added to `isSubmitDisabled` in `state.ts`. | `components/kudos/write-kudo-modal/write-kudo-modal.tsx` + `components/kudos/write-kudo-modal/state.ts`
 
 **Checkpoint**: US3 complete.
 

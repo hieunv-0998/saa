@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import type { KudosCreateInput } from '@/lib/kudos/validation';
 import { HashtagField } from './hashtag-field';
+import { ImageUploader } from './image-uploader';
 import { RecipientField } from './recipient-field';
 import { RichTextEditor } from './rich-text-editor';
 import {
@@ -99,7 +100,7 @@ export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
       });
 
       // Map the error code to the localised Vietnamese toast.
-      const tone: 'error' = 'error';
+      const tone = 'error' as const;
       switch (err.code) {
         case 'recipient_unknown':
           show(tErrors('recipientUnknown'), { tone });
@@ -213,6 +214,21 @@ export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
             dispatch({ type: 'REMOVE_HASHTAG', hashtagId })
           }
           showRequiredError={showRequiredErrors}
+        />
+
+        <ImageUploader
+          images={state.images}
+          onUploadStart={(id, controller) =>
+            dispatch({ type: 'IMAGE_UPLOAD_START', id, controller })
+          }
+          onUploadOk={(id, storagePath) =>
+            dispatch({ type: 'IMAGE_UPLOAD_OK', id, storagePath })
+          }
+          onUploadFail={(id) =>
+            dispatch({ type: 'IMAGE_UPLOAD_FAIL', id })
+          }
+          onRemove={(id) => dispatch({ type: 'IMAGE_REMOVE', id })}
+          disabled={state.submitStatus === 'pending'}
         />
 
         <SubmitFooter
