@@ -54,6 +54,8 @@ A signed-in Sunner clicks the `A.1` pill on the Live board, the **Viết Kudo** 
 3. **Given** the autocomplete is showing results, **When** the user clicks `Nguyễn Văn An`, **Then** the input is populated with that Sunner's full name and the dropdown closes (test case ID-26); the selected `user_id` is captured in form state for submission.
 4. **Given** the user has chosen a recipient, typed a non-empty message, and added ≥1 hashtag, **When** they click `Gửi`, **Then** the client issues `POST /api/kudos` with `{ recipient_id, message, hashtag_ids: [...], image_ids: [], anonymous: false }`, shows a pending state on the button, and on `201` closes the modal and the parent (Live board) invalidates the All Kudos + Highlight + personal-stats caches so the new Kudos appears first (test cases ID-46, ID-47).
 5. **Given** an unauthenticated request reaches a surface that opens this modal, **Then** middleware redirects to `/login` **before** the modal is rendered — the modal never displays to anonymous traffic (test case ID-1). The modal itself does not re-prompt for login.
+6. **Given** the modal has just mounted, **When** the open animation (if any) settles, **Then** keyboard focus moves to `B.2` Người nhận input automatically (WAI-ARIA Dialog pattern) so the user can start typing without an extra click. Focus is **trapped** inside the modal — Tab cycles only through interactive descendants; Shift+Tab from the first interactive element wraps to the last (`H.2 Gửi`).
+7. **Given** the modal closes (cancel OR submit-success OR submit-error dismiss), **When** the unmount completes, **Then** focus returns to the element that opened the modal (`A.1_Button ghi nhận` on the Live board). If that element has been removed from the DOM, focus falls back to `document.body`.
 
 ---
 
@@ -63,13 +65,13 @@ The `Gửi` button is disabled until the three required inputs (Người nhận,
 
 **Why this priority**: Sister to US1 — the happy path only works because the bad path is closed. Live-board test case `f183a3e4` already pins this contract from the Live board's side; this spec owns the in-modal implementation.
 
-**Independent Test**: Open the modal. Confirm `Gửi` is disabled (ID-48). Fill only the recipient — `Gửi` stays disabled. Fill recipient + message — still disabled. Add one hashtag — `Gửi` enables (ID-49). Clear the message — `Gửi` disables again and the textarea shows a red border + `Không được để trống` on blur.
+**Independent Test**: Open the modal. Confirm `Gửi` is disabled (ID-48). Fill only the recipient — `Gửi` stays disabled. Fill recipient + message — still disabled. Add one hashtag — `Gửi` enables (ID-49). Clear the message — `Gửi` disables again and the textarea enters its **invalid state** (`aria-invalid="true"`) with the inline message `Không được để trống` on blur.
 
 **Acceptance Scenarios**:
 
 1. **Given** the modal just opened, **When** the user observes the footer, **Then** `Gửi` is disabled and `Hủy` is enabled (test case ID-48).
 2. **Given** the user has filled recipient + message + hashtag, **When** they observe the footer, **Then** `Gửi` is enabled (test case ID-49). The button reflects the same boolean a Zod schema would produce — no server round-trip needed to determine enablement.
-3. **Given** the user clears the recipient (or never picks one) and clicks `Gửi` while it is enabled by stale state, **Then** the client refuses to issue the request, the recipient field shows a red border and an inline error, and focus returns to the recipient input (test cases ID-7, ID-50).
+3. **Given** the user clears the recipient (or never picks one) and clicks `Gửi` while it is enabled by stale state, **Then** the client refuses to issue the request, the recipient field enters its **invalid state** (`aria-invalid="true"`) with an inline error, and focus returns to the recipient input (test cases ID-7, ID-50).
 4. **Given** the user submits with an empty textarea, **Then** the textarea shows the inline error `Không được để trống` and the request is not issued (test cases ID-11, ID-51).
 5. **Given** the user submits with zero hashtags, **Then** the hashtag field shows the inline error `Không được để trống` and the request is not issued (test cases ID-14, ID-52).
 6. **Given** the user submits with every required field empty, **Then** every required field shows its inline error simultaneously and the request is not issued (test case ID-56).
@@ -129,6 +131,8 @@ Inside the textarea, typing `@` opens a Sunner-name autocomplete; picking a resu
 2. **Given** the autocomplete is open, **When** the user picks a result, **Then** a mention token is inserted at the cursor and the dropdown closes (test case ID-13). The mention's stored representation is `@user_id` (or equivalent reference) so it survives display-name changes — see [NEEDS-CLARIFICATION-3].
 3. **Given** the autocomplete is open, **When** the user presses `Escape` or clicks outside, **Then** the dropdown closes and the typed text stays in the textarea without a mention being created.
 4. **Given** the autocomplete returns zero results for the typed query, **Then** the dropdown shows an empty message (re-use `kudosBoard.search.emptyResults`) and the user can keep typing or dismiss.
+5. **Given** the cursor is in the textarea and the user types `@<own-name-prefix>`, **Then** the autocomplete includes the current viewer in the results (FR-020). Picking the viewer inserts a self-mention token, which `POST /api/kudos` accepts (resolved by user clarification, 2026-05-12 — self-mentions in the message body are explicitly allowed and distinct from the `sender_id <> recipient_id` recipient-field rule).
+6. **Given** the user submits a Kudos containing a mention token whose `user_id` references a deactivated / deleted user (race between `@mention` autocomplete and submit), **Then** `POST /api/kudos` returns `400 mention_unknown`; the modal stays open and surfaces a non-blocking toast `Một số người được nhắc đến không còn hoạt động — vui lòng kiểm tra lại`, the offending mention is highlighted in the editor, and `Gửi` is re-enabled.
 
 ---
 
@@ -182,6 +186,14 @@ The user can close the modal at any time via `H.1` Hủy; no data is persisted a
 - **Network failure on submit**: Surface a toast (`Gửi không thành công, vui lòng thử lại`) and keep the modal open with form state intact — no destructive close on error.
 - **Server returns 409 (recipient changed star tier between picker and submit)**: Treat as a 500-class error path; show the same retry toast. Tier resolution is the server's job, not the client's.
 - **Pre-launch / event closed**: If the Sun\* Awards event is not active (per `getEventConfig()` from `lib/content/event`), `POST /api/kudos` returns `403 event_closed`; the client surfaces a non-dismissable toast and disables `Gửi`.
+- **Recipient deactivated between pick and submit**: The autocomplete returned the user, the sender picked them, but the user was deactivated (or deleted) before the sender clicks `Gửi`. The server resolves this by returning `400 recipient_unknown`; the modal stays open, the recipient field re-enters its invalid state with the inline message `Người nhận không khả dụng, vui lòng chọn lại`, and the chosen value is cleared so the user can re-pick.
+- **Image upload retry**: When an individual upload fails (network blip, server 5xx, server-rejected MIME), the failed thumbnail renders with a retry affordance + remove `x`. Clicking retry re-issues the upload with the same file blob. Submit cannot proceed while any image is in `failed` state — the user must retry or remove it.
+- **Image upload concurrency**: The client MAY upload all picked files in parallel (the API can handle it); a sensible cap of ≤3 concurrent uploads SHOULD be enforced to avoid bandwidth contention with the user's typing. This is a perf detail, not a correctness one.
+- **Server-side mention validation**: The `POST /api/kudos` server-side handler MUST validate that every `user_id` embedded in mention tokens in `message` corresponds to an active Sunner; unknown mention ids cause `400 mention_unknown` so the client can surface a non-blocking warning toast and either drop the offending mention or refuse to submit (resolved per [NEEDS-CLARIFICATION-7] linkage — banning unknown mentions is the conservative default).
+- **Mentioning yourself**: A sender MAY `@mention` themselves inside the message body — the autocomplete includes the current viewer and `POST /api/kudos` accepts it. The `sender_id <> recipient_id` constraint only applies to the dedicated recipient field, not to in-message mentions (resolved by user clarification, 2026-05-12).
+- **Rate-limit exceeded**: When a sender exceeds the per-hour cap (see FR-019), `POST /api/kudos` returns `429 rate_limited` with a `Retry-After` header. The modal stays open with form state intact; the client surfaces a non-dismissable toast (`Bạn đã gửi quá nhiều Kudos. Vui lòng thử lại sau <N> phút.`) and `Gửi` is disabled until `Retry-After` elapses.
+- **Paste of pre-formatted content**: When the user pastes content from another rich-text source (Slack, Google Docs), the editor MUST strip every formatting mark not in the supported six (bold, italic, strikethrough, ordered list, link, quote) and MUST strip embedded images / scripts / styles. Plain-text paste (Ctrl+Shift+V / ⌘⇧V) MUST also be supported.
+- **Browser back-button while modal is open**: Treat as a Hủy (close + reset). The modal does not push a route entry on open, so the back navigation pops the underlying page; the client MUST `unmount` the modal before that navigation completes so the closing animation does not leak into the next page.
 
 ---
 
@@ -194,7 +206,7 @@ The user can close the modal at any time via `H.1` Hủy; no data is persisted a
 | **A** Title | `I520:11647;520:9870` | Label | Renders the literal `Gửi lời cám ơn và ghi nhận đến đồng đội`. Non-interactive. |
 | **B** Người nhận field | `I520:11647;520:9871` | Form group | Wraps `B.1` label + `B.2` autocomplete input. Required. |
 | **B.1** Title | `I520:11647;520:9872` | Label | Renders `Người nhận *`. Non-interactive. |
-| **B.2** Search input | `I520:11647;520:9873` | Text input | `placeholder="Tìm kiếm"`, trims whitespace, debounced 200 ms, calls `GET /api/users/search?q=<trimmed>`, renders a listbox dropdown with results. On select: stores `recipient_id` in form state and renders the chosen name in the input. On empty: red border + `Không được để trống` on blur. Required, type `string`, min length 1. |
+| **B.2** Search input | `I520:11647;520:9873` | Text input + chevron toggle | `placeholder="Tìm kiếm"`. **Typing**: trims whitespace, debounces ≥150 ms, calls `GET /api/users/search?q=<trimmed>`, renders a listbox dropdown with results. **Click chevron / arrow icon**: opens an empty listbox containing only the empty-state hint (`Hãy nhập để tìm kiếm`) so the chevron is symmetrical with the typing flow (resolved by user clarification, 2026-05-12). **Select a row**: stores `recipient_id` in form state and renders the chosen name in the input. **Blur with empty value**: enters invalid state (`aria-invalid="true"`) with `Không được để trống`. Required, type `string`, min length 1. Excludes the current viewer from results (FR-004). |
 | **C** Toolbar | `I520:11647;520:9877` | Frame | Container for the six format buttons (`C.1`–`C.6`). |
 | **C.1** Bold | `I520:11647;520:9881` | Toggle button | Toggles bold on the textarea selection. Sets `aria-pressed` to reflect active state. Keyboard shortcut ⌘B/Ctrl+B. |
 | **C.2** Italic | `I520:11647;662:11119` | Toggle button | Toggles italic on selection. ⌘I/Ctrl+I. |
@@ -202,11 +214,11 @@ The user can close the modal at any time via `H.1` Hủy; no data is persisted a
 | **C.4** Number list | `I520:11647;662:10376` | Toggle button | Wraps the selection in an ordered list; toggles off on second click. |
 | **C.5** Link | `I520:11647;662:10507` | Action button | Opens a URL prompt; on confirm inserts a link wrapping the selection. Validates `http(s)://` shape before insertion. |
 | **C.6** Quote | `I520:11647;662:10647` | Toggle button | Toggles blockquote on selection. |
-| **D** Textarea | `I520:11647;520:9886` | Textarea | `placeholder="Hãy gửi gắm lời cám ơn và ghi nhận đến đồng đội tại đây nhé!"`. Required, min 1, max 2000 (per `kudos.message` CHECK in migration). Supports `@mention` via inline autocomplete (US5). Empty → red border + `Không được để trống` on blur. |
+| **D** Textarea | `I520:11647;520:9886` | Rich-text editor (contentEditable; **not** a native `<textarea>` — must support inline formatting marks and a mention chip atom) | `placeholder="Hãy gửi gắm lời cám ơn và ghi nhận đến đồng đội tại đây nhé!"`. Required, min 1, max 2000 (per `kudos.message` CHECK in migration). Supports `@mention` via inline autocomplete (US5). Empty → enters invalid state (`aria-invalid="true"`) with `Không được để trống` message on blur. |
 | **D.1** Hint | `I520:11647;520:9887` | Label | Static text `Bạn có thể "@ + tên" để nhắc tới đồng nghiệp khác`. Non-interactive. |
 | **E** Hashtag field | `I520:11647;520:9890` | Form group | Wraps `E.1` label + `+ Hashtag` button + `Tối đa 5` hint + `E.2` chip row. Required. |
 | **E.1** Title | `I520:11647;520:9891` | Label | Renders `Hashtag *`. |
-| **E.2** Tag group | `I520:11647;662:8595` | Chip row | Renders selected hashtags as chips with per-chip `x`. Click `+ Hashtag` opens a dropdown fed by `GET /api/hashtags`. Constraints: 1 ≤ count ≤ 5. Adding the 6th: button shows error toast `Tối đa 5 hashtag` (test cases ID-17, ID-53). Removing the last: red border + `Không được để trống` on blur (test cases ID-14, ID-52). |
+| **E.2** Tag group | `I520:11647;662:8595` | Chip row | Renders selected hashtags as chips with per-chip `x`. Click `+ Hashtag` opens a dropdown fed by `GET /api/hashtags`. Constraints: 1 ≤ count ≤ 5. Adding the 6th: button shows error toast `Tối đa 5 hashtag` (test cases ID-17, ID-53). Removing the last: chip-row container enters invalid state (`aria-invalid="true"`) with `Không được để trống` message on blur (test cases ID-14, ID-52). |
 | **F** Image uploader | `I520:11647;520:9896` | Form group | Wraps `F.1` label + thumbnails + `F.5 + Image` button + `Tối đa 5` hint. Optional. |
 | **F.1** Title | `I520:11647;520:9897` | Label | Renders `Image`. |
 | **F.2 / F.3 / F.4** Thumbnails | `I520:11647;662:9197` / `662:9393` / `662:9439` | Image cell | Renders an uploaded image. Click `x` overlay: removes from form state (and from server bucket — see [NEEDS-CLARIFICATION-4]). |
@@ -234,8 +246,9 @@ The modal is a centered overlay. Field order (top → bottom): A title → B rec
 
 ### Responsive
 
-- Modal MUST be operable at the constitution's three viewport milestones (360 px / 768 px / 1280 px). On mobile, the modal occupies the full viewport with the footer fixed at the bottom.
-- All interactive elements meet WCAG 2.1 AA minimums (constitution §V): 44×44 px touch targets, focus-visible outlines, keyboard navigation (Tab order matches DOM order). The toolbar is a single composite control accessed via arrow keys per WAI-ARIA toolbar pattern.
+- Modal MUST be operable at every viewport milestone the constitution mandates (see constitution §V). On the smallest mandated viewport the modal occupies the full viewport with the footer pinned to the bottom; on the larger viewports it renders as a centered overlay. The exact breakpoint values are owned by `design-style.md` (fetched at implementation time), not this spec.
+- All interactive elements MUST satisfy WCAG 2.1 AA minimums per constitution §V (touch-target size, color contrast, focus-visible indication, keyboard navigability). Numeric thresholds are owned by the constitution, not this spec.
+- The toolbar (`C`) MUST follow the WAI-ARIA **toolbar pattern**: a single composite control reachable by Tab; arrow keys move between buttons; Enter/Space activates the focused button.
 
 ### Localization
 
@@ -276,6 +289,8 @@ The modal is a centered overlay. Field order (top → bottom): A title → B rec
 - **FR-016**: System MUST treat the modal as authenticated-only; the open trigger (`A.1`) is only reachable from authenticated routes (auth gate is the Live board's middleware, not the modal's).
 - **FR-017**: System MUST sanitise rendered Kudos message HTML on every read surface (per constitution §IV XSS) — `dangerouslySetInnerHTML` is forbidden; if HTML is the storage format, render via a sanitiser (e.g., DOMPurify) or store Markdown and render via a vetted renderer.
 - **FR-018**: System MUST treat anonymous Kudos as identity-hidden on every public read surface (Live board, Highlight, Spotlight, leaderboards, notification, copy-link landing) while still recording `sender_id` server-side for moderation.
+- **FR-019**: System MUST rate-limit Kudos creation per sender. Exact threshold (`N` per hour per `sender_id`) is owned by plan.md (see [NEEDS-CLARIFICATION-9]); the contract is fixed: `POST /api/kudos` returns `429 rate_limited` with a `Retry-After` header in seconds, and the client surfaces a non-dismissable toast until the cooldown elapses (resolved by user clarification, 2026-05-12).
+- **FR-020**: The `@mention` autocomplete (US5) MUST include the current viewer in its results; self-mentions inside the message body are permitted (resolved by user clarification, 2026-05-12). This is independent of FR-004, which excludes the viewer from the **recipient** autocomplete.
 
 ### Technical Requirements
 
@@ -354,10 +369,13 @@ The modal is a centered overlay. Field order (top → bottom): A title → B rec
 **Error envelopes** (per `lib/api/respond.ts`):
 - `400 invalid_payload` — Zod-rejected body.
 - `400 kudos_self_send` — `recipient_id === viewer.id` (defensive; UI prefilters).
+- `400 recipient_unknown` — `recipient_id` references a deleted / deactivated user (race between picker and submit).
 - `400 hashtag_unknown` — at least one `hashtag_id` not in `public.hashtags`.
 - `400 image_unknown` — at least one `image_id` not owned by sender or already claimed by a different kudos.
+- `400 mention_unknown` — at least one `user_id` embedded in a mention token is not an active Sunner.
 - `401 unauthorized` — no Supabase session.
 - `403 event_closed` — `getEventConfig().status !== 'active'`.
+- `429 rate_limited` — sender exceeded the per-hour Kudos cap (FR-019); response carries a `Retry-After` header in seconds.
 - `500 kudos_create_failed` — DB exception.
 
 ---
@@ -413,7 +431,12 @@ The modal is a centered overlay. Field order (top → bottom): A title → B rec
 
 ## Open Questions / `[NEEDS CLARIFICATION]`
 
-These items block the plan / tasks step. Each should resolve before US6 (anonymous) or the rich-text storage decision (US4/US5) can be implemented end-to-end.
+> Three previous open questions were resolved by user clarification on 2026-05-12:
+> ✅ **Recipient chevron** — opens an empty listbox with the `Hãy nhập để tìm kiếm` hint (see Component Behavior B.2).
+> ✅ **Self-mention** — allowed; the `@mention` autocomplete includes the current viewer (FR-020, US5 Scenario 5).
+> ✅ **Rate limit** — yes, per-hour cap per sender (FR-019); exact number deferred to plan.md → see [NEEDS-CLARIFICATION-9].
+
+These items remain blocking for plan / tasks. They should resolve before US6 (anonymous) or the rich-text storage decision (US4/US5) can be implemented end-to-end.
 
 - **[NEEDS-CLARIFICATION-1] Anonymous columns on `public.kudos`**
   The current migration has neither `is_anonymous` nor `anonymous_display_name`. Options:
@@ -451,6 +474,13 @@ These items block the plan / tasks step. Each should resolve before US6 (anonymo
 
 - **[NEEDS-CLARIFICATION-7] Mention notification**
   Does mentioning a user create an inbox / notification row? The notification system already exists. The trigger path (and rate limits) live in the notifications service, not this modal.
+
+- **[NEEDS-CLARIFICATION-9] Rate-limit threshold (FR-019)**
+  The contract is fixed (`429 rate_limited` + `Retry-After`); the magnitude is not. Options for plan.md:
+  (a) 30 Kudos / hour / sender (suggested starting point — generous for normal users, blocks scripted abuse);
+  (b) 60 / hour (loose);
+  (c) tiered by recipient (1 / hour / sender-recipient pair) to prevent harassment-by-volume on a single colleague.
+  Decision belongs in plan.md once we know the expected baseline volume.
 
 ---
 
