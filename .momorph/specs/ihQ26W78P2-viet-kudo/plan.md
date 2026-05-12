@@ -35,7 +35,7 @@ Ship the **Viết Kudo** modal — the compose surface that creates a row in `pu
 |---|---|
 | Language / Framework | TypeScript 5 (strict) · Next.js 16 App Router · React 19 |
 | Primary deps (existing) | `@supabase/ssr 0.10.2`, `@tanstack/react-query ^5`, `next-intl 4.11.0`, `zod 4.4.3`, `tailwindcss 4` |
-| **New runtime deps (12 total)** | `@tiptap/core ^3` · `@tiptap/react ^3` · `@tiptap/starter-kit ^3` · `@tiptap/extension-link ^3` · `@tiptap/extension-mention ^3` · `@tiptap/extension-placeholder ^3` · `tiptap-markdown ^0.8` · `remark ^15` · `remark-rehype ^11` · `rehype-sanitize ^6` · `rehype-react ^8` (renders the sanitised tree back into React for `KudosMessage`) · `nanoid ^5` (server-side storage path keys). The read-renderer deps (remark / rehype / rehype-react / rehype-sanitize) are shipped in **this** PR per Phase 4 step 24 — Markdown ingest and Markdown render land together so no surface displays raw Markdown literals. |
+| **New runtime deps (12 total)** | `@tiptap/core ^3` · `@tiptap/react ^3` · `@tiptap/starter-kit ^3` · `@tiptap/extension-link ^3` · `@tiptap/extension-mention ^3` · `@tiptap/extension-placeholder ^3` · `@tiptap/markdown ^3.22` (the **official** TipTap-maintained Markdown package — resolves OQ-P2; the unofficial `tiptap-markdown` package is stalled per the maintainer) · `remark ^15` · `remark-rehype ^11` · `rehype-sanitize ^6` · `rehype-react ^8` (renders the sanitised tree back into React for `KudosMessage`) · `nanoid ^5` (server-side storage path keys). The read-renderer deps (remark / rehype / rehype-react / rehype-sanitize) are shipped in **this** PR per Phase 4 step 24 — Markdown ingest and Markdown render land together so no surface displays raw Markdown literals. |
 | Database | Supabase Postgres. **One new migration**: `<HHMMSS>_kudos_anonymity.sql` adds `is_anonymous BOOLEAN NOT NULL DEFAULT false` + `anonymous_display_name VARCHAR(50) NULL CHECK (char_length(anonymous_display_name) BETWEEN 1 AND 50 OR anonymous_display_name IS NULL)` to `public.kudos`, plus a `CHECK (NOT (is_anonymous AND anonymous_display_name IS NULL))` invariant. |
 | Storage | Re-use the **existing** private `kudos-images` Supabase Storage bucket provisioned by the live-board migration. New: a `tmp/` prefix policy for in-flight uploads (sweep cron deferred). |
 | Testing | Vitest 4 + Testing Library (component + service tests). Playwright deferred to the same follow-up as the live-board plan. |
@@ -81,7 +81,7 @@ Ship the **Viết Kudo** modal — the compose surface that creates a row in `pu
 | Δ | Justification | Alternative rejected |
 |---|---|---|
 | **New deps**: TipTap (`@tiptap/{core,react,starter-kit}` + 4 extensions) | The Figma toolbar has six formatting marks + a mention atom. Hand-rolling a `contentEditable` editor with reliable selection, paste sanitisation, and a mention chip atom is a 1000+ LOC undertaking with a known long tail of cross-browser bugs (paste from Google Docs / Slack, IME composition, undo/redo, Shift+Tab in lists). TipTap solves these out of the box, ships ~30 KB gzipped for our config, and is the dominant ProseMirror-on-React wrapper. | Lexical (Meta) — newer, smaller community for Markdown round-trip; the Mention extension story is more nascent. Slate.js — heavier API surface, no first-class Mention extension. Custom contentEditable — discussed above. |
-| **New dep**: `tiptap-markdown` | Round-trips TipTap doc ↔ Markdown so the storage format (per [NEEDS-CLARIFICATION-2] decision) matches the spec. ~5 KB. | `turndown` for HTML→Markdown: requires saving HTML as the source-of-truth in editor state and converting only at submit, which is one extra transformation per save. |
+| **New dep**: `@tiptap/markdown` | Round-trips TipTap doc ↔ Markdown so the storage format (per [NEEDS-CLARIFICATION-2] decision) matches the spec. ~5 KB. | `turndown` for HTML→Markdown: requires saving HTML as the source-of-truth in editor state and converting only at submit, which is one extra transformation per save. |
 | **New dep**: `remark` + `remark-rehype` + `rehype-sanitize` (read renderer) | Spec FR-017 mandates sanitisation on every read surface. `rehype-sanitize` is the de-facto sanitiser for the unified ecosystem; the allowlist is small (em / strong / a / blockquote / ol / li / del / mention-chip). | DOMPurify would also work but pulls in jsdom in tests; remark integrates better with the SSR render path. |
 | **New dep**: `nanoid` | Server-side storage-path keys for uploaded images (`tmp/<senderId>/<nanoid>.<ext>`). Already a transitive dependency via Supabase JS — adding it as a direct dep makes the version pin explicit. | `crypto.randomUUID()` — works but produces 36-char UUIDs in paths; nanoid is shorter and URL-safer. |
 | **Editor as Client Component** | TipTap requires a browser DOM. We mark the whole modal subtree `'use client'`. | Server-render the form shell, hydrate just the editor — needless complexity; the form has no SEO value (it's auth-gated, never indexed). |
@@ -144,7 +144,7 @@ Toolbar buttons (`C.1`–`C.6`) call `editor.chain().focus().toggleBold().run()`
 
 **Mention token format** (per spec [NEEDS-CLARIFICATION-3] option (a)):
 
-Storage form (Markdown): `@[Đỗ Hoàng Hiệp](user:00000000-0000-4000-8000-000000000007)`. TipTap's Mention extension stores `{ id, label }` in the doc; serialisation via `tiptap-markdown` is wired through a custom node spec that emits this shape. Read renderer recognises the `user:` URI scheme and renders a chip.
+Storage form (Markdown): `@[Đỗ Hoàng Hiệp](user:00000000-0000-4000-8000-000000000007)`. TipTap's Mention extension stores `{ id, label }` in the doc; serialisation via `@tiptap/markdown` is wired through a custom node spec that emits this shape. Read renderer recognises the `user:` URI scheme and renders a chip.
 
 **Data fetching**:
 
@@ -358,6 +358,75 @@ GRANT EXECUTE ON FUNCTION public.fn_create_kudos TO authenticated;
 - **Reuse target**: `components/kudos/user-search-overlay.tsx` is the reference implementation for the recipient field — almost a copy with two divergences: the parent state owns the picked `recipientId` instead of routing to a profile, and there's a "click chevron" handler that opens an empty dropdown per the resolved Q1.
 - **API contracts**: documented in `spec.md` §API Dependencies + payload contract block.
 
+### Spec → Plan traceability
+
+Every spec requirement maps to a plan owner. A reader of `tasks.md` MUST be able to point at each row in this table and answer "who in the codebase delivers this?"
+
+#### Functional Requirements (FR-001..FR-020)
+
+| Spec | Phase step | Primary owner |
+|---|---|---|
+| **FR-001** modal opens from A.1 | Phase 2 step 16 | `components/kudos/compose-cta.tsx` (modify) — replaces the placeholder Dialog body |
+| **FR-002** three required fields enforced both client + server | Phase 1 step 4 (server Zod) + Phase 2 step 11 (client reducer) | `lib/kudos/validation.ts` (extended schema) + `state.ts` (`isSubmitDisabled` selector) |
+| **FR-003** `Gửi` disabled until valid | Phase 2 step 15 | `submit-footer.tsx` (consumes `isSubmitDisabled` from reducer) |
+| **FR-004** recipient autocomplete excludes viewer | Phase 1 step 9 | `lib/users/search.ts` (`includeSelf: false` default) + `lib/users/validation.ts` |
+| **FR-005** persist Kudos with `sender_id = viewer` | Phase 1 step 3 | `fn_create_kudos` (RAISE on `p_sender_id <> auth.uid()` is delegated to the route handler check; the function asserts sender exists) |
+| **FR-006** persist hashtags in same DB transaction | Phase 1 step 3 | `fn_create_kudos` (single transaction) |
+| **FR-007** cap 5 images, `+ Image` hide/show | Phase 3 step 18 | `image-uploader.tsx` (`images.length >= 5` → hide button) |
+| **FR-008** uploads to private bucket | Phase 1 step 7 | `lib/uploads/kudos-images.ts` (`createServerClient` write) |
+| **FR-009** reject non-image types client-side | Phase 3 step 18 | `image-uploader.tsx` `accept="image/jpeg,image/png"` + MIME check before `useUploadKudosImage()` fires |
+| **FR-010** anonymous checkbox unchecked by default; conditional name input | Phase 3 step 21 | `anonymous-toggle.tsx` (`anonymous: false` initial reducer state) |
+| **FR-011** Hủy closes + aborts uploads | Phase 2 step 15 | `submit-footer.tsx` (calls `onClose()`); aborts via `AbortController` registered against each in-flight upload in the reducer |
+| **FR-012** submit success closes + invalidates parent caches | Phase 2 step 15 | `useCreateKudos.onSuccess` → `queryClient.invalidateQueries({ queryKey: kudosKeys.all() })` |
+| **FR-013** submit error keeps modal open + retry toast | Phase 2 step 15 + Phase 4 step 25 | `useCreateKudos.onError` → toast `Gửi không thành công, vui lòng thử lại`; form state preserved |
+| **FR-014** `@mention` autocomplete + user_id reference | Phase 3 step 20 | `mention-popover.tsx` + `markdown.ts` serialise `@[Display](user:UUID)` |
+| **FR-015** six rich-text actions | Phase 2 step 12 (bold) + Phase 3 step 19 (other 5) | `rich-text-editor.tsx` toolbar wiring |
+| **FR-016** authenticated-only | Phase 1 step 9 | Route handler `await supabase.auth.getUser()` → 401; no middleware change |
+| **FR-017** sanitise rendered Kudos HTML | Phase 4 step 24 | `components/kudos/kudos-message.tsx` with `rehype-sanitize` |
+| **FR-018** anonymous identity-hidden on read surfaces | Phase 3 step 23 | `toKudosCard()` redaction + snapshot test |
+| **FR-019** per-sender rate limit | Phase 1 step 6 | `lib/kudos/rate-limit.ts` + `RateLimitError` → 429 envelope |
+| **FR-020** mention autocomplete includes self | Phase 3 step 20 | `mention-popover.tsx` passes `includeSelf: true` to `useUsersSearch` |
+
+#### Technical Requirements (TR-001..TR-006)
+
+| Spec | Phase step | Owner |
+|---|---|---|
+| **TR-001** submit p95 <2 s, pending state ≤50 ms | Phase 2 step 15 (instant pending state via `submitStatus === 'pending'`) + Phase 4 step 28 (perf verification) | `submit-footer.tsx` + `state.ts` reducer transition `SUBMIT_START` |
+| **TR-002** image upload auth + RLS + sender-prefix path | Phase 1 step 7 | `lib/uploads/kudos-images.ts` + existing migration RLS policy (no policy change) |
+| **TR-003** Zod in `lib/kudos/validation.ts`, shared client/server | Phase 1 step 4 | `lib/kudos/validation.ts` (single source of truth for the form-level schema) |
+| **TR-004** recipient + mention share `/api/users/search` + query cache | Phase 2 step 13 + Phase 3 step 20 | `useUsersSearch(q, { includeSelf })` hook (single hook, two consumers) |
+| **TR-005** modal reuses existing `Dialog` primitive | Phase 2 step 15 | `write-kudo-modal.tsx` imports `Dialog` from `components/ui/` |
+| **TR-006** mention tokens survive JSON round-trip | Phase 1 step 8 (round-trip tests) + Phase 3 step 20 | `lib/kudos/markdown.ts` + `lib/kudos/mention-tokens.ts` |
+
+#### Success Criteria (SC-001..SC-005)
+
+| Spec | How the plan delivers |
+|---|---|
+| **SC-001** ≥99% submit success | FR-002/FR-019 enforce client-side gating before submit; rate-limit prevents abuse-driven 429s from dominating |
+| **SC-002** P95 modal open-to-submit ≤8 s | Measured externally via product analytics; not a build-time gate |
+| **SC-003** ≥30% Kudos with image, ≥5% with mention | Image upload (US3) and mention popover (US5) are landed in Phase 3; analytics events to track these belong to a follow-up |
+| **SC-004** zero stored XSS via message body | FR-017 + `rehype-sanitize` (Phase 4 step 24) + CI guard test |
+| **SC-005** 100% P1+P2 user stories covered by automated tests | Phase 2 step 17 (US1+US2+US8 integration); Phase 3 + Phase 4 add per-feature tests |
+
+### Error envelope → tagged error class mapping
+
+Every error code in `spec.md §POST /api/kudos — Error envelopes` maps 1:1 to a tagged class in `lib/kudos/errors.ts` (Phase 1 step 5). The route handler's catch block does a single `switch (err.constructor)` to pick the envelope.
+
+| Spec error code | Tagged class | Where it's thrown | HTTP |
+|---|---|---|---|
+| `invalid_payload` | `InvalidPayloadError` | Zod `.safeParse()` failure in the route handler | 400 |
+| `kudos_self_send` | `KudosSelfSendError` | `fn_create_kudos` raises (line `IF p_sender_id = p_recipient_id`); also defensive client pre-filter | 400 |
+| `recipient_unknown` | `RecipientUnknownError` | `assertRecipientActive()` in Phase 1 step 8 | 400 |
+| `hashtag_unknown` | `HashtagUnknownError` | `assertHashtagsExist()` in Phase 1 step 8 | 400 |
+| `image_unknown` | `ImageUnknownError` | `assertImagesOwnedByViewer()` in Phase 1 step 8; `fn_create_kudos` also raises (line `IF v_path NOT LIKE p_sender_id::text || '/%'`) | 400 |
+| `mention_unknown` | `MentionUnknownError` | `assertMentionsActive()` in Phase 3 step 22 | 400 |
+| `unauthorized` | (no class; route handler returns 401 directly when `auth.getUser()` is null) | Route handler | 401 |
+| `event_closed` | `EventClosedError` | Route handler checks `getEventConfig().status !== 'active'` BEFORE `sendKudos()` | 403 |
+| `rate_limited` | `RateLimitError` | `checkRateLimit()` in `lib/kudos/rate-limit.ts` (Phase 1 step 6); carries `retryAfter: number` (seconds) | 429 |
+| `kudos_create_failed` | `KudosCreateError` | Catch-all wrapper for Supabase RPC errors that don't match the above | 500 |
+
+A small mapper helper in `lib/kudos/errors.ts` (`toErrorResponse(err)`) keeps the route handler one-liner: `} catch (err) { return respond.error(...toErrorResponse(err)); }`.
+
 ---
 
 ## Project Structure
@@ -455,7 +524,7 @@ supabase/migrations/
 | `@tiptap/extension-link` | ^3 | runtime | C.5 link insertion (dynamically imported) |
 | `@tiptap/extension-mention` | ^3 | runtime | D's @mention atom (dynamically imported) |
 | `@tiptap/extension-placeholder` | ^3 | runtime | Empty-state placeholder text (dynamically imported) |
-| `tiptap-markdown` | ^0.8 | runtime | TipTap doc ↔ Markdown serialisation (dynamically imported) |
+| `@tiptap/markdown` | ^3.22 | runtime | Official TipTap-maintained Markdown serialisation (dynamically imported). Use the package's exported `Markdown` extension in the editor config so `editor.storage.markdown.getMarkdown()` returns the serialised string at submit time. |
 | `remark` | ^15 | runtime | Markdown AST for the read renderer; loaded with the Live-board feed (not dynamic) |
 | `remark-rehype` | ^11 | runtime | Convert Markdown AST → HAST |
 | `rehype-sanitize` | ^6 | runtime | XSS allowlist (constitution §IV) |
@@ -477,7 +546,7 @@ supabase/migrations/
 
 1. **Tooling** (split):
    - **1a**: install the 12 new deps (see Dependencies table); run `npm audit` (constitution §IV).
-   - **1b**: confirm the modal bundle is **lazy-loaded** — the editor's gzip cost (~80–120 KB for TipTap + extensions + tiptap-markdown) MUST sit behind `dynamic(() => import(...), { ssr: false })` so the Live board's initial bundle is unaffected. Verify with `next build --turbo` + bundle-analyser.
+   - **1b**: confirm the modal bundle is **lazy-loaded** — the editor's gzip cost (~80–120 KB for TipTap + extensions + @tiptap/markdown) MUST sit behind `dynamic(() => import(...), { ssr: false })` so the Live board's initial bundle is unaffected. Verify with `next build --turbo` + bundle-analyser.
    - **1c**: **mock-data prerequisite** — add `mockUserId(seed)` to [`lib/kudos/mock-ids.ts`](../../../lib/kudos/mock-ids.ts) (mirror of `mockKudosId`); migrate every `mock-roster-user-<i>` literal in `lib/users/search.ts` to `mockUserId(i)` and every `mock-user-<i>` in `lib/kudos/mock-data.ts` (lines 85–86 `senderId`/`recipientId` constructors). Migrate `mock-img-<seed>-<i>` ids in the same module to a UUID-format helper. Cover with a regression test mirroring [`lib/kudos/mock-ids.test.ts`](../../../lib/kudos/mock-ids.test.ts).
 2. **Service-role Supabase helper**: add `lib/supabase/service-role.ts` exporting `createServiceRoleClient()` (uses `SUPABASE_SERVICE_ROLE_KEY` from the existing `.env` — `NEXT_PUBLIC_` prefix is NOT used per constitution §II). Used **only** by the DELETE image route handler. Add a top-of-file `// SECURITY: this helper bypasses RLS — every caller MUST verify auth + ownership BEFORE calling it.`
 3. **Migration**: author `<HHMMSS>_kudos_anonymity.sql` (the columns + `fn_create_kudos`). Apply via `supabase db reset`. Regenerate `types/database.types.ts`.
@@ -505,15 +574,29 @@ supabase/migrations/
 
 18. **Image uploader** (`image-uploader.tsx`): MIME + size guard client-side; `useUploadKudosImage()` mutation; thumbnail rendering; `x` removal calls `useDeleteKudosImage()`; failed-state retry affordance.
 19. **Rich-text toolbar extensions**: hook up the remaining four buttons (italic, strike, number list, quote) — they're trivial TipTap chain calls but each gets a test against the editor.
-20. **Mention popover** (`mention-popover.tsx`): TipTap Mention `suggestion.render` returns a positioned popover fed by `useUsersSearch(q, { includeSelf: true })`. Inserted mention nodes serialise via `tiptap-markdown` to the `@[Display](user:UUID)` form (`markdown.ts`).
+20. **Mention popover** (`mention-popover.tsx`): TipTap Mention `suggestion.render` returns a positioned popover fed by `useUsersSearch(q, { includeSelf: true })`. Inserted mention nodes serialise via `@tiptap/markdown` to the `@[Display](user:UUID)` form (`markdown.ts`).
 21. **Anonymous toggle** (`anonymous-toggle.tsx`): `G` checkbox + conditional `anonymousDisplayName` input; reducer treats the name as required iff `anonymous`.
 22. **Server-side mention validation**: `assertMentionsActive()` parses `@[…](user:UUID)` tokens out of the message via `mention-tokens.ts` regex and verifies each `UUID` is an active Sunner. Failure throws `MentionUnknownError` → `400 mention_unknown`.
 23. **Anonymity in the read DTO**: extend `toKudosCard()` to surface `sender.anonymous = true` + `sender.fullName = anonymous_display_name` + nulled department / avatar / star info when `is_anonymous`. **Unit-test** this redaction with the snapshot — it's the security-critical part.
 
 ### Phase 4 — Polish + read-renderer
 
-24. **Markdown read-renderer** (`components/kudos/kudos-message.tsx`, NEW): create a server-safe React component that takes `message: string` (Markdown) and renders sanitised HTML via `remark` → `remark-rehype` → `rehype-sanitize` → `rehype-react`. Allowlist: `em`, `strong`, `del`, `a` (with `protocols: ['http', 'https']`), `ol`, `li`, `blockquote`, `p`, plus a custom `kudos-mention` element that matches the editor's mention atom. **Modify** [`components/kudos/kudos-card.tsx`](../../../components/kudos/kudos-card.tsx) line 95 from `{kudos.message}` to `<KudosMessage value={kudos.message} />`, and the same swap in `highlight-card.tsx`. **Co-ship test**: round-trip a Kudos through `tiptap-markdown` ↔ `KudosMessage` and snapshot the rendered HTML; assert `<script>` / `javascript:` URI smuggling is stripped. Without this step, every sent Kudos would render its raw Markdown literals in the feed — a strict dependency, not a follow-up (resolved by user clarification, 2026-05-12).
-25. **Edge cases from spec**: paste-strips-unsupported-marks; browser-back-closes; image upload concurrency cap (≤3 parallel); 429 cooldown counter ticks down on `H.2` label; 500 generic retry toast.
+24. **Markdown read-renderer** (`components/kudos/kudos-message.tsx`, NEW): create a server-safe React component that takes `message: string` (Markdown) and renders sanitised HTML via `remark` → `remark-rehype` → `rehype-sanitize` → `rehype-react`. Allowlist: `em`, `strong`, `del`, `a` (with `protocols: ['http', 'https']`), `ol`, `li`, `blockquote`, `p`, plus a custom `kudos-mention` element that matches the editor's mention atom. **Modify** [`components/kudos/kudos-card.tsx`](../../../components/kudos/kudos-card.tsx) line 95 from `{kudos.message}` to `<KudosMessage value={kudos.message} />`, and the same swap in `highlight-card.tsx`. **Co-ship test**: round-trip a Kudos through `@tiptap/markdown` ↔ `KudosMessage` and snapshot the rendered HTML; assert `<script>` / `javascript:` URI smuggling is stripped. Without this step, every sent Kudos would render its raw Markdown literals in the feed — a strict dependency, not a follow-up (resolved by user clarification, 2026-05-12).
+25. **Edge cases from spec** — broken into discrete sub-tasks so each has an owner (the spec lists 20 edge cases; most are covered by earlier Phase steps, the ones below need explicit polish work):
+
+    - **25a Self-Kudos defensive UI prefilter**: in `recipient-field.tsx`, drop the current viewer from the autocomplete options even though `searchUsers({ includeSelf: false })` already filters server-side. Belt-and-braces — protects against a stale cache hit.
+    - **25b Whitespace + special-character recipient queries**: `recipient-field.tsx` debounce wrapper trims and `encodeURIComponent`s; verified in the field's component test (test cases ID-9, ID-10).
+    - **25c Message length boundary**: `state.ts` reducer derives `message` plain-text shadow from the editor; the submit footer renders a counter ONCE the user exceeds `KUDOS_MESSAGE_MAX_LENGTH - 100` (1900) chars; submit is blocked at `>2000`.
+    - **25d Duplicate hashtag pre-filter**: `hashtag-field.tsx` filters already-picked tags out of the dropdown (already covered by Phase 2 step 14 — restated here so the edge case has a target).
+    - **25e Image upload concurrency cap (≤3 parallel)**: `image-uploader.tsx` queues uploads through a small `pLimit(3)`-style helper (hand-rolled in `lib/uploads/concurrency.ts`, ~20 LOC, no new dep).
+    - **25f Image upload retry affordance**: failed thumbnails render a retry button per the spec edge case (covered in Phase 3 step 18 — restated here so the spec→plan trace is complete).
+    - **25g Paste of pre-formatted content**: TipTap's `@tiptap/extension-paste` is part of StarterKit; add `editor.parseOptions.preserveWhitespace = false` and configure `transformPastedHTML` to strip every mark not in the allowlist. Plain-text paste (Ctrl+Shift+V) is already native to contentEditable; no work needed.
+    - **25h Browser back-button while modal is open**: attach a `popstate` listener via `useEffect` in `write-kudo-modal.tsx` that calls `onClose()` synchronously; the modal is unmounted before the page transition completes.
+    - **25i 429 cooldown UX**: `state.ts` reducer holds `cooldownUntil: number | null`; a `useEffect` ticks `setInterval(() => dispatch({ type: 'COOLDOWN_TICK' }), 1000)` and reads `Math.ceil((cooldownUntil - Date.now()) / 1000)` for the toast copy. Clear on unmount.
+    - **25j 500 generic retry toast**: covered by `useCreateKudos.onError` (Phase 2 step 15); the toast copy is keyed off `error.code === 'kudos_create_failed'`.
+    - **25k Recipient deactivated mid-flow** (`recipient_unknown`): on `400 recipient_unknown`, the reducer dispatches `SET_RECIPIENT(null, '')` to clear the picked value AND sets the field's invalid state with the Vietnamese error `Người nhận không khả dụng, vui lòng chọn lại`.
+    - **25l Mention of deleted user (write path)** (`mention_unknown`): on `400 mention_unknown`, the reducer surfaces a non-blocking warning toast `Một số người được nhắc đến không còn hoạt động — vui lòng kiểm tra lại`, highlights the offending mention in the editor (`editor.commands.setMark('warning', { class: 'mention-unknown' })`), and re-enables `Gửi`.
+    - **25m Mention of deleted user (read path)** (`@<deleted user>` plain-text render): in `kudos-message.tsx`, the mention-node React component checks `if (!user) return <span>@&lt;deleted user&gt;</span>`. The user lookup is server-side at render time (no extra fetch on the client).
 26. **A11y compliance pass**: verify `role="dialog"` + `aria-modal` + `aria-labelledby` on the root; `role="toolbar"` + `aria-label` on `C`; `aria-pressed` on `C.1`–`C.4` / `C.6`; `aria-invalid` + `aria-describedby` wiring on every required field; toast `role`/`aria-live` polite vs assertive. Manual screen-reader smoke with VoiceOver + NVDA covers the spec a11y section.
 27. **Responsive validation**: viewport check at the constitution §V breakpoint milestones; modal occupies full viewport at the smallest mandated viewport, centered overlay at the larger ones; touch-target audit.
 28. **Performance**: confirm `H.2` pending state appears within 50 ms (TR-001); confirm submit p95 < 2 s on a 10-MB attached image; verify the Live-board initial bundle is unchanged (the modal code is behind a `dynamic()` boundary).
@@ -523,8 +606,8 @@ supabase/migrations/
 
 | Risk | Probability | Impact | Mitigation |
 |---|---|---|---|
-| TipTap bundle size + tree-shaking surprises bloat the production bundle | Med | Med | Measure with `next build --turbo --analyze` at the end of Phase 2; if the modal is heavy, lazy-load it (`dynamic()` import on the trigger click). Modal is mounted only when `writeKudoOpen === true`. |
-| `tiptap-markdown` produces non-canonical Markdown for the Mention atom (mention round-trip fails) | Med | Med | Land `markdown.ts` round-trip property tests in Phase 1; if `tiptap-markdown` cannot represent `@[…](user:UUID)` cleanly, fall back to a custom serializer (drop the dep — TipTap's own `getJSON()` → custom MD pass is ~80 LOC). |
+| TipTap bundle size + tree-shaking surprises bloat the production bundle | Med | Med | Already mitigated by `dynamic()` import (Phase 1 step 1b). Modal lazy chunk only loads when the user clicks the existing `compose-cta.tsx` trigger (state is local `open`, no parent-state lifting). Measure with `next build --turbo --analyze` at end of Phase 2 to confirm the Live-board initial bundle is unchanged. |
+| `@tiptap/markdown` cannot represent the custom Mention atom (`@[Display](user:UUID)`) round-trip | Med | Med | Land `markdown.ts` round-trip property tests in Phase 1 step 8 (must pass BEFORE Phase 3 step 20 starts). If the official package cannot represent the atom cleanly, fall back to a hand-rolled `~80 LOC` serializer that walks `editor.getJSON()` once on submit — drop the `@tiptap/markdown` dep in that case. The decision is binary and gates Phase 3. |
 | In-memory rate limit is too loose on multi-instance deploys | Med | Low | Document the limitation in code; ship a Vercel KV / Upstash Redis swap as a 30-LOC follow-up if we observe ≥5 abusive senders/month. |
 | Image upload integrity (MIME-spoofed `.exe` with `.png` extension) | Low | High | Magic-byte sniff in `lib/uploads/kudos-images.ts` (not just trust the multipart `Content-Type`); store private bucket; serve via signed URLs only. |
 | RLS interaction with `fn_create_kudos` (SECURITY DEFINER bypass) gets abused | Low | High | The function only runs when the route handler has already authenticated `auth.uid() = p_sender_id`. We add a `SET search_path = public` guard so a search-path-poisoning attack cannot pivot. Migration includes the comment explaining this invariant. |
@@ -612,7 +695,7 @@ Eight [NEEDS-CLARIFICATION] items from `spec.md` were either resolved already or
 | Spec NEEDS-CLARIFICATION | Plan decision |
 |---|---|
 | **#1** Anonymous columns on `public.kudos` | Option (a) — follow-up migration adds `is_anonymous` + `anonymous_display_name` columns (this plan) |
-| **#2** Rich-text serialisation | Option (b) — Markdown via TipTap + `tiptap-markdown` |
+| **#2** Rich-text serialisation | Option (b) — Markdown via TipTap + `@tiptap/markdown` |
 | **#3** Mention token format | Option (a) — `@[Display Name](user:00000000-...)` |
 | **#4** Image upload endpoint design | Option (b) — server-proxied multipart, `tmp/` prefix on upload, finalise on submit |
 | **#5** Image size limit | **10 MiB** per file |
@@ -623,7 +706,7 @@ Eight [NEEDS-CLARIFICATION] items from `spec.md` were either resolved already or
 ### New open questions surfaced during planning
 
 - [x] **OQ-P1** (RESOLVED 2026-05-12 during plan review): the existing RLS policy `kudos_images_storage_insert_own_prefix` (migration line 400) requires `name LIKE auth.uid()::text || '/%'`. The plan was originally proposing a `tmp/<senderId>/` prefix that would be rejected. **Resolution**: drop the temp prefix entirely; upload at the canonical `<senderId>/<nanoid>.<ext>` path and skip the rename-on-submit step. See updated Image upload flow in Architecture Decisions.
-- [ ] **OQ-P2**: Is `tiptap-markdown` actively maintained on TipTap v3? Last release in our research was for v2; if v3 compatibility is broken, fall back to a hand-rolled serializer (see Risks).
+- [x] **OQ-P2** (RESOLVED 2026-05-12 during plan-review pass via WebSearch): TipTap published an **official** Markdown package `@tiptap/markdown` (v3.22.5 as of 2026-05) that is actively maintained and fully supports TipTap v3. The plan was originally referencing the unofficial third-party `tiptap-markdown` package which has stalled per its maintainer. **Resolution**: use `@tiptap/markdown ^3.22` (official); the round-trip risk for the custom Mention atom remains and is tracked in Risk Assessment with a binary fallback (hand-rolled `~80 LOC` serializer).
 - [x] **OQ-P3** (RESOLVED 2026-05-12): the **read renderer** lives at `components/kudos/kudos-message.tsx` and ships in **this** PR per Phase 4 step 24. Both `kudos-card.tsx:95` and `highlight-card.tsx` swap from raw `{kudos.message}` text rendering to `<KudosMessage value={kudos.message} />` in the same Phase. No follow-up needed.
 - [ ] **OQ-P4**: Should `assertMentionsActive` be a single bulk lookup (`SELECT id FROM users WHERE id = ANY($1::uuid[])`) or a per-mention call? Bulk is cheaper; the open question is whether `lib/users/` already exposes such a helper. Verify in Phase 3 step 20.
 
@@ -632,7 +715,7 @@ Eight [NEEDS-CLARIFICATION] items from `spec.md` were either resolved already or
 ## Next Steps
 
 1. **Run** `/momorph.tasks` to generate `tasks.md` (per-phase task breakdown with dependency ordering + parallelisable [P] markers).
-2. **Verify Phase 1 prerequisites**: TipTap v3 + `tiptap-markdown` compatibility (resolves OQ-P2). OQ-P1 (storage bucket policy) was resolved during the plan-review pass — `<senderId>/<nanoid>.<ext>` path scheme works with the existing RLS, no policy change needed.
+2. **Verify Phase 1 prerequisites**: TipTap v3 + `@tiptap/markdown` compatibility (resolves OQ-P2). OQ-P1 (storage bucket policy) was resolved during the plan-review pass — `<senderId>/<nanoid>.<ext>` path scheme works with the existing RLS, no policy change needed.
 3. **Begin** implementation following the phase order. Phase 1 unblocks Phase 2; Phase 3 unblocks Phase 4. Phase 4 step 24 (Markdown read-renderer) is a hard prerequisite for landing the modal — without it, the feed renders raw Markdown literals.
 
 ---
