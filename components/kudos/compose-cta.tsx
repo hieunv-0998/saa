@@ -1,17 +1,29 @@
 'use client';
 
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Dialog } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 
 /**
- * `A.1_Button ghi nhận` — pill-shaped input that opens the
- * send-Kudos dialog (frame out-of-scope per spec). Until that
- * dialog ships with its own spec, the pill opens a localised
- * placeholder Dialog so the trigger has a visible effect.
+ * `A.1_Button ghi nhận` — pill-shaped input that opens the Viết Kudo
+ * modal. The modal itself is lazy-loaded so the TipTap editor stack
+ * (~80–120 KB gzipped of TipTap + StarterKit + remark/rehype) only
+ * lands in the bundle when the user actually clicks the trigger.
+ * Live-board cold-load is unaffected per plan.md §Dependencies Final
+ * (bundle posture).
+ *
+ * `ssr: false` because TipTap requires the browser DOM; rendering it
+ * server-side would hard-error.
  */
+const WriteKudoModal = dynamic(
+  () =>
+    import('./write-kudo-modal/write-kudo-modal').then(
+      (mod) => mod.WriteKudoModal,
+    ),
+  { ssr: false },
+);
+
 export function ComposeCta() {
   const t = useTranslations('kudosBoard');
   const [open, setOpen] = useState(false);
@@ -34,18 +46,7 @@ export function ComposeCta() {
         />
         <span className="flex-1 truncate">{t('composePlaceholder')}</span>
       </button>
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t('composePlaceholder')}
-      >
-        <p className="text-sm text-[var(--color-text-on-dark)]/80">
-          The send-Kudos dialog ships with its own spec.
-        </p>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button onClick={() => setOpen(false)}>OK</Button>
-        </div>
-      </Dialog>
+      <WriteKudoModal open={open} onClose={() => setOpen(false)} />
     </>
   );
 }
