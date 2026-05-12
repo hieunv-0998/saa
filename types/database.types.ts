@@ -81,27 +81,33 @@ export type Database = {
       }
       kudos: {
         Row: {
+          anonymous_display_name: string | null
           created_at: string
           has_attachments: boolean
           id: string
+          is_anonymous: boolean
           like_count: number
           message: string
           recipient_id: string
           sender_id: string
         }
         Insert: {
+          anonymous_display_name?: string | null
           created_at?: string
           has_attachments?: boolean
           id?: string
+          is_anonymous?: boolean
           like_count?: number
           message: string
           recipient_id: string
           sender_id: string
         }
         Update: {
+          anonymous_display_name?: string | null
           created_at?: string
           has_attachments?: boolean
           id?: string
+          is_anonymous?: boolean
           like_count?: number
           message?: string
           recipient_id?: string
@@ -322,6 +328,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      fn_create_kudos: {
+        Args: {
+          p_anonymous: boolean
+          p_anonymous_display_name: string
+          p_hashtag_ids: string[]
+          p_image_paths: string[]
+          p_message: string
+          p_recipient_id: string
+          p_sender_id: string
+        }
+        Returns: Json
+      }
       is_admin: { Args: { uid: string }; Returns: boolean }
     }
     Enums: {

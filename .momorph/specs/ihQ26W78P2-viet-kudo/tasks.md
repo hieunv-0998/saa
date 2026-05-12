@@ -41,7 +41,7 @@
 
 - [x] T006 Author migration `<HHMMSS>_kudos_anonymity.sql` adding `is_anonymous BOOLEAN NOT NULL DEFAULT false` and `anonymous_display_name VARCHAR(50) NULL` columns to `public.kudos`, with the cross-column CHECK `(NOT is_anonymous OR anonymous_display_name IS NOT NULL)` and the partial index `idx_kudos_is_anonymous`. | `supabase/migrations/20260512172017_kudos_anonymity.sql` ✅
 - [x] T007 In the same migration file, add the `fn_create_kudos` Postgres function (SECURITY DEFINER, single transaction, asserts `p_sender_id <> p_recipient_id`, asserts every `p_image_paths` entry starts with `p_sender_id::text || '/'`). GRANT EXECUTE to `authenticated`. | `supabase/migrations/20260512172017_kudos_anonymity.sql` ✅
-- [ ] T008 Apply migration locally (`supabase db reset`) and regenerate the typed DB schema (`supabase gen types typescript --local > types/database.types.ts`). Commit the regenerated file in the same PR per constitution §II. | `types/database.types.ts` ⏸️ **deferred — Supabase CLI not available in this environment**. The migration file is authored and ready; apply locally before kicking off T013+ (the upload service + mutation body depend on the regenerated types for `fn_create_kudos`).
+- [x] T008 Apply migration locally (`supabase db reset`) and regenerate the typed DB schema (`supabase gen types typescript --local > types/database.types.ts`). Commit the regenerated file in the same PR per constitution §II. | `types/database.types.ts` ✅ types regenerated locally (schema now exposes `is_anonymous`, `anonymous_display_name`, and the `fn_create_kudos` RPC signature)
 
 ### Server-side service layer
 
