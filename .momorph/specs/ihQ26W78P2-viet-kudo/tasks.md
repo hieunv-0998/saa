@@ -57,19 +57,19 @@
 
 ### Route handlers
 
-- [ ] T018 Add `POST` handler to the existing GET route at [`app/api/kudos/route.ts`](../../../app/api/kudos/route.ts). Thin: `kudosCreateSchema.safeParse(body)` → `supabase.auth.getUser()` (401 if null) → `getEventConfig().status !== 'active'` (403 if closed) → `sendKudos({ senderId, payload })` → `respond.ok(card)`. Catch block: `respond.error(...toErrorResponse(err))`. Test: 201 happy path + every 4xx error code from plan's table. | `app/api/kudos/route.ts` + `app/api/kudos/route.test.ts`
-- [ ] T019 [P] Add `app/api/uploads/kudos-images/route.ts` — `POST` handler: parse multipart, validate (delegated to `uploadKudosImage` from T013), return `{ id, storagePath }`. Test: happy path + MIME rejection + size rejection. | `app/api/uploads/kudos-images/route.ts` + `app/api/uploads/kudos-images/route.test.ts`
-- [ ] T020 [P] Add `app/api/uploads/kudos-images/[id]/route.ts` — `DELETE` handler: resolve `params.id`, `supabase.auth.getUser()` (401), call `deleteKudosImage({ senderId, imageId })`, return 204 / 404 (both treated as success). Test: ownership check + idempotency. | `app/api/uploads/kudos-images/[id]/route.ts`
-- [ ] T021 [P] Extend [`app/api/users/search/route.ts`](../../../app/api/users/search/route.ts) to accept `?includeSelf=1` query param; pass to `searchUsers`. Test: viewer excluded by default; viewer included when `includeSelf=1`. | `app/api/users/search/route.ts` + `app/api/users/search/route.test.ts`
-- [ ] T022 [P] Add optional `includeSelf: z.coerce.boolean().default(false)` to the search-params schema. | `lib/users/validation.ts` + `lib/users/validation.test.ts`
+- [x] T018 Add `POST` handler to the existing GET route at [`app/api/kudos/route.ts`](../../../app/api/kudos/route.ts). Thin: `kudosCreateSchema.safeParse(body)` → `supabase.auth.getUser()` (401 if null) → `getEventConfig().status !== 'active'` (403 if closed) → `sendKudos({ senderId, payload })` → `respond.ok(card)`. Catch block: `respond.error(...toErrorResponse(err))`. Test: 201 happy path + every 4xx error code from plan's table. | `app/api/kudos/route.ts` + `app/api/kudos/route.test.ts`
+- [x] T019 [P] Add `app/api/uploads/kudos-images/route.ts` — `POST` handler: parse multipart, validate (delegated to `uploadKudosImage` from T013), return `{ id, storagePath }`. Test: happy path + MIME rejection + size rejection. | `app/api/uploads/kudos-images/route.ts` + `app/api/uploads/kudos-images/route.test.ts`
+- [x] T020 [P] Add `app/api/uploads/kudos-images/[id]/route.ts` — `DELETE` handler: resolve `params.id`, `supabase.auth.getUser()` (401), call `deleteKudosImage({ senderId, imageId })`, return 204 / 404 (both treated as success). Test: ownership check + idempotency. | `app/api/uploads/kudos-images/[id]/route.ts`
+- [x] T021 [P] Extend [`app/api/users/search/route.ts`](../../../app/api/users/search/route.ts) to accept `?includeSelf=1` query param; pass to `searchUsers`. Test: viewer excluded by default; viewer included when `includeSelf=1`. | `app/api/users/search/route.ts` + `app/api/users/search/route.test.ts`
+- [x] T022 [P] Add optional `includeSelf: z.coerce.boolean().default(false)` to the search-params schema. | `lib/users/validation.ts` + `lib/users/validation.test.ts`
 
 ### i18n
 
-- [ ] T023 [P] Add `kudosBoard.writeDialog.*` keys (both `vi.json` and `en.json`) covering every literal in spec §Localization: modal title, every label, every placeholder, every error message, every toast variant (success / network-fail / rate-limit / event-closed / recipient-unknown / mention-unknown). | `lib/i18n/messages/vi.json` + `lib/i18n/messages/en.json`
+- [x] T023 [P] Add `kudosBoard.writeDialog.*` keys (both `vi.json` and `en.json`) covering every literal in spec §Localization: modal title, every label, every placeholder, every error message, every toast variant (success / network-fail / rate-limit / event-closed / recipient-unknown / mention-unknown). | `lib/i18n/messages/vi.json` + `lib/i18n/messages/en.json`
 
 ### Markdown round-trip helper
 
-- [ ] T024 Add `markdownFromTiptapDoc(doc): string` and `tiptapDocFromMarkdown(md): Doc` thin wrappers around `@tiptap/markdown`'s API, plus a round-trip property test that asserts: bold + italic + strike + ordered-list + link (http/https) + quote + mention atom (`@[Display](user:UUID)`) all round-trip cleanly. Must pass BEFORE Phase 6 starts (gates US5). | `lib/kudos/markdown.ts` + `lib/kudos/markdown.test.ts`
+- [x] T024 Add `markdownFromTiptapDoc(doc): string` and `tiptapDocFromMarkdown(md): Doc` thin wrappers around `@tiptap/markdown`'s API, plus a round-trip property test that asserts: bold + italic + strike + ordered-list + link (http/https) + quote + mention atom (`@[Display](user:UUID)`) all round-trip cleanly. Must pass BEFORE Phase 6 starts (gates US5). | `lib/kudos/markdown.ts` + `lib/kudos/markdown.test.ts`
 
 **Checkpoint**: Foundation ready. Server can accept and persist a Kudos; client UI work can begin.
 
