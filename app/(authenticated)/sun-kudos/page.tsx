@@ -7,10 +7,18 @@ import { getUnreadCount } from '@/lib/notifications/repository';
 import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter, HOMEPAGE_FOOTER_NAV } from '@/components/layout/site-footer';
 import { FloatingWidget } from '@/components/layout/floating-widget';
-import { getAllKudosPage } from '@/lib/kudos/queries';
+import {
+  getAllKudosPage,
+  getDepartments,
+  getGiftLeaderboard,
+  getHashtags,
+  getHighlight,
+  getMyStats,
+} from '@/lib/kudos/queries';
 import { KUDOS_PAGE_SIZE_DEFAULT } from '@/lib/kudos/validation';
 import { filterCacheKey } from '@/lib/kudos-board/url-state';
 import { KudosBoardClient } from './kudos-board-client';
+import type { MyStats } from '@/types/kudos';
 
 // Sun* Kudos Live board (/sun-kudos) — Figma frame MaZUn5xHXZ.
 // Server Component. Auth gate is enforced by middleware; we still resolve
@@ -59,15 +67,32 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
     // Supabase unreachable — render with safe defaults.
   }
 
-  // Server-prefetch the FIRST batch only. Subsequent batches go through
-  // GET /api/kudos when the user clicks "Load more" in AllKudosFeed.
-  const feed = await getAllKudosPage({
-    page: 1,
-    limit: KUDOS_PAGE_SIZE_DEFAULT,
-    hashtagId,
-    departmentId,
-    viewerId,
-  });
+  // Server-prefetch every initial-render dataset in parallel. The All Kudos
+  // FIRST batch goes here; subsequent batches go through GET /api/kudos when
+  // the user clicks Load more in AllKudosFeed.
+  const [feed, highlight, hashtags, departments, giftLeaderboard, statsResult] =
+    await Promise.all([
+      getAllKudosPage({
+        page: 1,
+        limit: KUDOS_PAGE_SIZE_DEFAULT,
+        hashtagId,
+        departmentId,
+        viewerId,
+      }),
+      getHighlight({
+        hashtagId,
+        departmentId,
+        viewerId,
+        limit: 5,
+      }),
+      getHashtags(),
+      getDepartments(),
+      getGiftLeaderboard({ limit: 10 }),
+      viewerId
+        ? getMyStats({ viewerId }).catch(() => null)
+        : Promise.resolve(null),
+    ]);
+  const stats: MyStats | null = statsResult;
   const feedKey = filterCacheKey({ hashtag: hashtagId, department: departmentId });
 
   return (
@@ -107,10 +132,19 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
       >
         <KudosHero />
         {/*
-          `key={feedKey}` re-mounts the feed (and resets its load-more
-          accumulator) whenever a filter changes, per the new Q7 contract.
+          `key={feedKey}` re-mounts the board (and resets the load-more
+          accumulator + filter combobox local state) whenever a filter
+          changes, per the new Q7 contract.
         */}
-        <KudosBoardClient key={feedKey} feed={feed} />
+        <KudosBoardClient
+          key={feedKey}
+          feed={feed}
+          highlight={highlight}
+          hashtags={hashtags}
+          departments={departments}
+          stats={stats}
+          giftLeaderboard={giftLeaderboard}
+        />
       </main>
 
       <SiteFooter nav={HOMEPAGE_FOOTER_NAV} />
