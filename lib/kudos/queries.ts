@@ -62,8 +62,10 @@ export interface HighlightArgs extends KudosFilter, ViewerArg {
   limit?: number;
 }
 
-export async function getHighlight(_args: HighlightArgs): Promise<KudosCard[]> {
-  throw new Error('getHighlight: not implemented (US2 / Phase 4)');
+/** TEMPORARY mock body — swap to typed Supabase query once the migration is real. */
+export async function getHighlight(args: HighlightArgs): Promise<KudosCard[]> {
+  const { mockGetHighlight } = await import('./mock-data');
+  return mockGetHighlight({ viewerId: args.viewerId, limit: args.limit });
 }
 
 export interface SpotlightArgs extends KudosFilter {
@@ -81,25 +83,30 @@ export async function getActivityTicker(_args: {
   throw new Error('getActivityTicker: not implemented (US8 / Phase 13)');
 }
 
+/** TEMPORARY mock body. */
 export async function getMyStats({
   viewerId,
 }: ViewerArg): Promise<MyStats> {
-  if (!viewerId) {
-    throw new Error('getMyStats: requires an authenticated viewer');
-  }
-  throw new Error('getMyStats: not implemented (US10 / Phase 14)');
+  const { mockGetMyStats } = await import('./mock-data');
+  return mockGetMyStats({ viewerId });
 }
 
-export async function getGiftLeaderboard(_args: {
+/** TEMPORARY mock body. */
+export async function getGiftLeaderboard(args: {
   limit?: number;
-}): Promise<LeaderboardEntry[]> {
-  throw new Error('getGiftLeaderboard: not implemented (US11 / Phase 15)');
+} = {}): Promise<LeaderboardEntry[]> {
+  const { mockGetGiftLeaderboard } = await import('./mock-data');
+  return mockGetGiftLeaderboard({ limit: args.limit });
 }
 
+/** TEMPORARY mock body. */
 export async function getHashtags(): Promise<Hashtag[]> {
-  throw new Error('getHashtags: not implemented (US3 / Phase 5)');
+  const { mockGetHashtags } = await import('./mock-data');
+  return mockGetHashtags();
 }
 
+/** TEMPORARY mock body. */
 export async function getDepartments(): Promise<Department[]> {
-  throw new Error('getDepartments: not implemented (US3 / Phase 5)');
+  const { mockGetDepartments } = await import('./mock-data');
+  return mockGetDepartments();
 }

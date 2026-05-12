@@ -1,6 +1,14 @@
 import 'server-only';
 
-import type { KudosCard, PaginatedKudos } from '@/types/kudos';
+import type {
+  Department,
+  Hashtag,
+  KudosCard,
+  LeaderboardEntry,
+  MyStats,
+  PaginatedKudos,
+  UserSummary,
+} from '@/types/kudos';
 import { getStarLevel } from '@/lib/kudos/star-levels';
 
 /**
@@ -135,4 +143,165 @@ export function mockGetAllKudosPage({
     items.push(buildKudosCard(i, viewerId));
   }
   return { items, page: clampedPage, limit, total, totalPages };
+}
+
+// ---------------------------------------------------------------------------
+// Highlight Kudos (US2)
+// ---------------------------------------------------------------------------
+
+export function mockGetHighlight({
+  viewerId,
+  limit = 5,
+}: {
+  viewerId: string | null;
+  limit?: number;
+}): KudosCard[] {
+  // Pick the top-N "most liked" mock Kudos by seed-derived likeCount, mirroring
+  // the real ranking (like_count DESC, created_at DESC).
+  const all = Array.from({ length: TOTAL_MOCK_KUDOS }, (_, i) =>
+    buildKudosCard(i, viewerId),
+  );
+  return [...all]
+    .sort((a, b) => {
+      if (b.likeCount !== a.likeCount) return b.likeCount - a.likeCount;
+      return (
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    })
+    .slice(0, limit);
+}
+
+// ---------------------------------------------------------------------------
+// Reference data — hashtags + departments (US3)
+// ---------------------------------------------------------------------------
+
+const HASHTAG_NAMES = [
+  '#Dedicated',
+  '#Inspiring',
+  '#IDOL GIỚI TRẺ',
+  '#Creative',
+  '#TeamPlayer',
+  '#Mentor',
+  '#Innovator',
+  '#ProblemSolver',
+  '#GoTheExtraMile',
+  '#Reliable',
+  '#KindHearted',
+  '#FastLearner',
+  '#GreatListener',
+  '#CustomerFirst',
+  '#RootFurther',
+];
+
+export function mockGetHashtags(): Hashtag[] {
+  return HASHTAG_NAMES.map((name, i) => ({
+    id: `tag-${i}`,
+    name,
+    slug: name
+      .replace(/^#/, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, ''),
+  }));
+}
+
+const DEPARTMENT_FIXTURES: Department[] = [
+  { id: 'dept-marketing', name: 'Marketing', slug: 'marketing', displayOrder: 10 },
+  { id: 'dept-engineering', name: 'Engineering', slug: 'engineering', displayOrder: 20 },
+  { id: 'dept-design', name: 'Design', slug: 'design', displayOrder: 30 },
+  { id: 'dept-product', name: 'Product', slug: 'product', displayOrder: 40 },
+  { id: 'dept-hr', name: 'Human Resources', slug: 'human-resources', displayOrder: 50 },
+  { id: 'dept-finance', name: 'Finance', slug: 'finance', displayOrder: 60 },
+  { id: 'dept-sales', name: 'Sales', slug: 'sales', displayOrder: 70 },
+  { id: 'dept-cs', name: 'Customer Success', slug: 'customer-success', displayOrder: 80 },
+  { id: 'dept-qa', name: 'Quality Assurance', slug: 'quality-assurance', displayOrder: 90 },
+  { id: 'dept-ops', name: 'Operations', slug: 'operations', displayOrder: 100 },
+];
+
+export function mockGetDepartments(): Department[] {
+  return DEPARTMENT_FIXTURES.slice().sort(
+    (a, b) => a.displayOrder - b.displayOrder,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Viewer stats (US10)
+// ---------------------------------------------------------------------------
+
+export function mockGetMyStats({
+  viewerId,
+}: {
+  viewerId: string | null;
+}): MyStats {
+  // Deterministic per viewerId so refreshes don't churn the numbers.
+  const seed = viewerId
+    ? viewerId.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0)
+    : 0;
+  return {
+    kudosReceived: 18 + (seed % 30),
+    kudosSent: 12 + (seed % 25),
+    heartsReceived: 45 + (seed % 80),
+    secretBoxesOpened: 2 + (seed % 4),
+    secretBoxesUnopened: 1 + (seed % 3),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Gift leaderboard (US11)
+// ---------------------------------------------------------------------------
+
+const LEADERBOARD_NAMES = [
+  'Đỗ Hoàng Hiệp',
+  'Mai Phương Thúy',
+  'Nguyễn Bá Chức',
+  'Lê Kiều Trang',
+  'Dương Thúy An',
+  'Nguyễn Hoàng Linh',
+  'Nguyễn Văn Quy',
+  'Trần Thị Mai',
+  'Hồ Quang Hiếu',
+  'Phạm Quỳnh Anh',
+];
+
+const LEADERBOARD_DESCRIPTIONS = [
+  'Just opened a Mystery Box',
+  'Just opened a Golden Sticker Pack',
+  'Just opened a Coffee Voucher',
+  'Just opened a Sun* Mug',
+  'Just opened a Mystery Box',
+  'Just opened a Team Lunch Voucher',
+  'Just opened a Mystery Box',
+  'Just opened a Cinema Pair Ticket',
+  'Just opened a Sun* Hoodie',
+  'Just opened a Mystery Box',
+];
+
+export function mockGetGiftLeaderboard({
+  limit = 10,
+}: {
+  limit?: number;
+} = {}): LeaderboardEntry[] {
+  return LEADERBOARD_NAMES.slice(0, limit).map((fullName, i) => {
+    const received = 14 + (i * 7) % 60;
+    const user: UserSummary = {
+      id: `lb-user-${i}`,
+      fullName,
+      avatarUrl: SAMPLE_AVATARS[i % SAMPLE_AVATARS.length],
+      department: SAMPLE_DEPARTMENTS[i % SAMPLE_DEPARTMENTS.length],
+      kudosReceivedCount: received,
+      starLevel: getStarLevel(received),
+    };
+    const occurredAt = new Date(
+      2026,
+      4,
+      12,
+      20 - i,
+      i * 3,
+    ).toISOString();
+    return {
+      user,
+      occurredAt,
+      description: LEADERBOARD_DESCRIPTIONS[i % LEADERBOARD_DESCRIPTIONS.length],
+    };
+  });
 }
