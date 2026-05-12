@@ -14,6 +14,7 @@ import type {
   UserSummary,
 } from '@/types/kudos';
 import { getStarLevel } from '@/lib/kudos/star-levels';
+import { mockKudosId } from '@/lib/kudos/mock-ids';
 
 /**
  * TEMPORARY mock data source for the Sun* Kudos board.
@@ -93,7 +94,7 @@ function buildKudosCard(seed: number, viewerId: string | null): KudosCard {
   const createdAt = new Date(2026, 4, 12, 18 - (seed % 12), seed % 60).toISOString();
 
   return {
-    id: `mock-kudos-${seed}`,
+    id: mockKudosId(seed),
     sender: {
       id: senderId,
       fullName: senderName,
@@ -384,7 +385,7 @@ export function mockGetActivityTicker({
     const occurredAt = new Date(2026, 4, 12, 20, 30 - minutesAgo).toISOString();
     return {
       id: `activity-${i}`,
-      kudosId: `mock-kudos-${i % TOTAL_MOCK_KUDOS}`,
+      kudosId: mockKudosId(i % TOTAL_MOCK_KUDOS),
       recipientName:
         ACTIVITY_TICKER_NAMES[i % ACTIVITY_TICKER_NAMES.length],
       occurredAt,
@@ -418,7 +419,7 @@ export function mockGetUserSpotlightDetail({
   return {
     user,
     latestKudos: {
-      id: `mock-kudos-${i % TOTAL_MOCK_KUDOS}`,
+      id: mockKudosId(i % TOTAL_MOCK_KUDOS),
       senderName,
       message:
         SAMPLE_MESSAGES[i % SAMPLE_MESSAGES.length] ??
