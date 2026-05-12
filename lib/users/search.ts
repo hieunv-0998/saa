@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { getStarLevel } from '@/lib/kudos/star-levels';
+import { mockUserId } from '@/lib/kudos/mock-ids';
 import type { UserSummary } from '@/types/kudos';
 
 /**
@@ -73,7 +74,7 @@ export async function searchUsers({
   for (let i = 0; i < MOCK_ROSTER.length && results.length < limit; i++) {
     const name = MOCK_ROSTER[i];
     if (!name.toLowerCase().includes(needle)) continue;
-    const userId = `mock-roster-user-${i}`;
+    const userId = mockUserId(i);
     if (userId === viewerId) continue;
     const received = 14 + (i * 6) % 60;
     results.push({

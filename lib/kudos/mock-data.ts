@@ -14,7 +14,7 @@ import type {
   UserSummary,
 } from '@/types/kudos';
 import { getStarLevel } from '@/lib/kudos/star-levels';
-import { mockKudosId } from '@/lib/kudos/mock-ids';
+import { mockImageId, mockKudosId, mockUserId } from '@/lib/kudos/mock-ids';
 
 /**
  * TEMPORARY mock data source for the Sun* Kudos board.
@@ -83,8 +83,8 @@ function buildKudosCard(seed: number, viewerId: string | null): KudosCard {
   const recipientIdx = (seed + 3) % SAMPLE_NAMES.length;
   const senderName = SAMPLE_NAMES[senderIdx];
   const recipientName = SAMPLE_NAMES[recipientIdx];
-  const senderId = `mock-user-${senderIdx}`;
-  const recipientId = `mock-user-${recipientIdx}`;
+  const senderId = mockUserId(senderIdx);
+  const recipientId = mockUserId(recipientIdx);
   const senderReceived = 12 + (seed % 60);
   const recipientReceived = 8 + (seed % 50);
   const hashtagCount = 2 + (seed % 3);
@@ -117,7 +117,7 @@ function buildKudosCard(seed: number, viewerId: string | null): KudosCard {
       return tag;
     }),
     images: Array.from({ length: imageCount }, (_, i) => ({
-      id: `mock-img-${seed}-${i}`,
+      id: mockImageId(seed, i),
       storagePath: `mock/${seed}-${i}.png`,
       url: SAMPLE_IMAGE_PATHS[i % SAMPLE_IMAGE_PATHS.length],
       position: i,
