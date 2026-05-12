@@ -149,6 +149,90 @@
     "detailsCta": "Chi tiết",
     "wordmarkAlt": "Sun* Kudos"
   },
+  "kudosBoard": {
+    "heroTitle": "Hệ thống ghi nhận và cảm ơn",
+    "heroLogoAlt": "SAA 2025 Kudos",
+    "composePlaceholder": "Hôm nay, bạn muốn gửi lời cảm ơn và ghi nhận đến ai?",
+    "searchSunnerCta": "Tìm kiếm profile Sunner",
+    "spotlightSearchPlaceholder": "Tìm kiếm",
+    "sections": {
+      "highlightCaption": "Sun* Annual Awards 2025",
+      "highlightTitle": "HIGHLIGHT KUDOS",
+      "spotlightCaption": "Sun* Annual Awards 2025",
+      "spotlightTitle": "SPOTLIGHT BOARD",
+      "allKudosCaption": "Sun* Annual Awards 2025",
+      "allKudosTitle": "ALL KUDOS"
+    },
+    "filters": {
+      "hashtag": "Hashtag",
+      "department": "Phòng ban",
+      "clear": "Xoá bộ lọc"
+    },
+    "card": {
+      "viewDetails": "Xem chi tiết",
+      "copyLink": "Copy Link",
+      "likeAria": "Thả tim Kudos này",
+      "unlikeAria": "Bỏ tim Kudos này",
+      "likeCountAria": "{count, plural, =0 {Chưa có lượt tim nào} other {# lượt tim}}",
+      "ownKudosTooltip": "Bạn không thể thả tim cho Kudos của chính mình",
+      "hashtagPrefix": "#"
+    },
+    "carousel": {
+      "prev": "Kudos trước đó",
+      "next": "Kudos kế tiếp",
+      "page": "{current}/{total}",
+      "pageLiveRegion": "Đang hiển thị Kudos {current} trên {total}"
+    },
+    "spotlight": {
+      "totalLabel": "{count} KUDOS",
+      "panZoomAria": "Bật/tắt chế độ pan/zoom",
+      "panZoomTooltip": "Pan / Zoom",
+      "tickerAria": "Hoạt động Kudos gần đây",
+      "tickerRow": "{time} {name} đã nhận được một Kudos mới",
+      "emptyState": "Hiện tại chưa có Kudos nào."
+    },
+    "stats": {
+      "kudosReceived": "Số Kudos bạn nhận được:",
+      "kudosSent": "Số Kudos đã gửi:",
+      "heartsReceived": "Số tim bạn nhận được:",
+      "secretBoxesOpened": "Số Secret Box bạn đã mở:",
+      "secretBoxesUnopened": "Số Secret Box chưa mở:",
+      "openGift": "Mở quà"
+    },
+    "leaderboards": {
+      "rankUpsTitle": "10 SUNNER CÓ SỰ THĂNG HẠNG MỚI NHẤT",
+      "giftsTitle": "10 SUNNER NHẬN QUÀ MỚI NHẤT",
+      "empty": "Chưa có dữ liệu"
+    },
+    "starLevel": {
+      "tier1": "1 hoa thị: Sunner đã nhận được 10 Kudos và bắt đầu lan tỏa năng lượng ấm áp đến mọi người xung quanh.",
+      "tier2": "2 hoa thị: Sunner đã nhận được 20 Kudos và chứng minh sức ảnh hưởng của mình qua những hành động lan tỏa tích cực mỗi ngày.",
+      "tier3": "3 hoa thị: Sunner đã nhận được 50 Kudos và là nguồn cảm hứng ghi nhận của tập thể."
+    },
+    "empty": {
+      "allKudos": "Hiện tại chưa có Kudos nào.",
+      "highlight": "Chưa có Kudos nổi bật."
+    },
+    "toast": {
+      "linkCopied": "Link copied — ready to share!",
+      "clipboardUnavailable": "Không sao chép được link — trình duyệt đã chặn quyền truy cập clipboard."
+    },
+    "validation": {
+      "required": "Vui lòng nhập nội dung.",
+      "maxLength": "Tối đa {max} ký tự."
+    },
+    "search": {
+      "emptyResults": "Không tìm thấy Sunner phù hợp.",
+      "loading": "Đang tìm…",
+      "closeAria": "Đóng tìm kiếm"
+    },
+    "pagination": {
+      "prev": "Trang trước",
+      "next": "Trang sau",
+      "page": "Trang {n}",
+      "summary": "Trang {page}/{total}"
+    }
+  },
   "countdown": {
     "days": "DAYS",
     "hours": "HOURS",

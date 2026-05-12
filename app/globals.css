@@ -45,6 +45,21 @@
 
   --shadow-card-glow:
     0 4px 4px 0 rgba(0, 0, 0, 0.25), 0 0 6px 0 #fae287;
+
+  /* Sun* Kudos Live board tokens (additive — used by /sun-kudos surface) */
+  --color-kudos-card: #fff8e1;
+  --color-kudos-card-fg: #00101a;
+  --color-kudos-card-muted: #5a5340;
+  --color-kudos-heart-active: #e0245e;
+  --color-kudos-heart-inactive: #9aa0a6;
+  --color-kudos-hashtag-fg: #998c5f;
+  --color-kudos-hashtag-bg: rgba(255, 234, 158, 0.12);
+  --color-kudos-overlay-bg: rgba(0, 16, 26, 0.72);
+  --color-kudos-input-bg: rgba(255, 255, 255, 0.06);
+  --color-kudos-input-border: rgba(255, 234, 158, 0.30);
+
+  --radius-kudos-pill: 9999px;
+  --radius-kudos-card: 16px;
 }
 
 @theme inline {
@@ -61,6 +76,17 @@
   --color-kudos-wordmark: var(--color-kudos-wordmark);
   --color-button-secondary-bg: var(--color-button-secondary-bg);
   --color-border: var(--color-border);
+
+  --color-kudos-card: var(--color-kudos-card);
+  --color-kudos-card-fg: var(--color-kudos-card-fg);
+  --color-kudos-card-muted: var(--color-kudos-card-muted);
+  --color-kudos-heart-active: var(--color-kudos-heart-active);
+  --color-kudos-heart-inactive: var(--color-kudos-heart-inactive);
+  --color-kudos-hashtag-fg: var(--color-kudos-hashtag-fg);
+  --color-kudos-hashtag-bg: var(--color-kudos-hashtag-bg);
+  --color-kudos-overlay-bg: var(--color-kudos-overlay-bg);
+  --color-kudos-input-bg: var(--color-kudos-input-bg);
+  --color-kudos-input-border: var(--color-kudos-input-border);
 
   --font-sans: var(--font-montserrat);
   --font-montserrat: var(--font-montserrat);

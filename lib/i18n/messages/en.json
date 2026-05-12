@@ -149,6 +149,90 @@
     "detailsCta": "Details",
     "wordmarkAlt": "Sun* Kudos"
   },
+  "kudosBoard": {
+    "heroTitle": "Recognition and Thank-You System",
+    "heroLogoAlt": "SAA 2025 Kudos",
+    "composePlaceholder": "Today, who would you like to thank and recognise?",
+    "searchSunnerCta": "Search profile Sunner",
+    "spotlightSearchPlaceholder": "Search",
+    "sections": {
+      "highlightCaption": "Sun* Annual Awards 2025",
+      "highlightTitle": "HIGHLIGHT KUDOS",
+      "spotlightCaption": "Sun* Annual Awards 2025",
+      "spotlightTitle": "SPOTLIGHT BOARD",
+      "allKudosCaption": "Sun* Annual Awards 2025",
+      "allKudosTitle": "ALL KUDOS"
+    },
+    "filters": {
+      "hashtag": "Hashtag",
+      "department": "Department",
+      "clear": "Clear filter"
+    },
+    "card": {
+      "viewDetails": "View details",
+      "copyLink": "Copy Link",
+      "likeAria": "Like this Kudos",
+      "unlikeAria": "Unlike this Kudos",
+      "likeCountAria": "{count, plural, =0 {No likes yet} one {# like} other {# likes}}",
+      "ownKudosTooltip": "You can't like your own Kudos",
+      "hashtagPrefix": "#"
+    },
+    "carousel": {
+      "prev": "Previous Kudos",
+      "next": "Next Kudos",
+      "page": "{current} of {total}",
+      "pageLiveRegion": "Showing Kudos {current} of {total}"
+    },
+    "spotlight": {
+      "totalLabel": "{count} KUDOS",
+      "panZoomAria": "Toggle pan and zoom mode",
+      "panZoomTooltip": "Pan / Zoom",
+      "tickerAria": "Recent Kudos activity",
+      "tickerRow": "{time} {name} received a new Kudos",
+      "emptyState": "No Kudos yet."
+    },
+    "stats": {
+      "kudosReceived": "Kudos received:",
+      "kudosSent": "Kudos sent:",
+      "heartsReceived": "Hearts received:",
+      "secretBoxesOpened": "Secret Boxes opened:",
+      "secretBoxesUnopened": "Secret Boxes unopened:",
+      "openGift": "Open gift"
+    },
+    "leaderboards": {
+      "rankUpsTitle": "10 SUNNERS MOST RECENTLY PROMOTED",
+      "giftsTitle": "10 SUNNERS MOST RECENTLY GIFTED",
+      "empty": "No data yet"
+    },
+    "starLevel": {
+      "tier1": "Star 1: Sunner has received 10 Kudos and started spreading warmth.",
+      "tier2": "Star 2: Sunner has received 20 Kudos and proven their positive influence.",
+      "tier3": "Star 3: Sunner has received 50 Kudos and is a beacon of recognition."
+    },
+    "empty": {
+      "allKudos": "No Kudos yet.",
+      "highlight": "No featured Kudos yet."
+    },
+    "toast": {
+      "linkCopied": "Link copied — ready to share!",
+      "clipboardUnavailable": "Could not copy the link — your browser blocked clipboard access."
+    },
+    "validation": {
+      "required": "This field is required.",
+      "maxLength": "Please use at most {max} characters."
+    },
+    "search": {
+      "emptyResults": "No matching Sunners found.",
+      "loading": "Searching…",
+      "closeAria": "Close search"
+    },
+    "pagination": {
+      "prev": "Previous page",
+      "next": "Next page",
+      "page": "Page {n}",
+      "summary": "Page {page} of {total}"
+    }
+  },
   "countdown": {
     "days": "DAYS",
     "hours": "HOURS",
