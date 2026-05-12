@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Montserrat, Montserrat_Alternates } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
+import { KudosQueryProvider } from '@/lib/kudos-board/query-client';
+import { ToastProvider } from '@/components/ui/toast';
 import './globals.css';
 
 const montserrat = Montserrat({
@@ -36,7 +38,9 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          {children}
+          <KudosQueryProvider>
+            <ToastProvider>{children}</ToastProvider>
+          </KudosQueryProvider>
         </NextIntlClientProvider>
       </body>
     </html>
