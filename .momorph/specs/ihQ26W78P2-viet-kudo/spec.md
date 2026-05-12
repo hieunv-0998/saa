@@ -111,7 +111,7 @@ The textarea supports six formatting actions via the toolbar above it: **bold** 
 2. **Given** text is selected, **When** the user clicks `C.2` Italic, **Then** the selection toggles italic (test case ID-28).
 3. **Given** text is selected, **When** the user clicks `C.3` Strikethrough, **Then** the selection toggles strikethrough (test case ID-29).
 4. **Given** a multi-line selection exists, **When** the user clicks `C.4` Number list, **Then** the selected paragraphs become a numbered list; toggling again removes the list (test case ID-30).
-5. **Given** the cursor is in the textarea with or without a selection, **When** the user clicks `C.5` Link, **Then** a URL prompt opens; on confirm, the entered URL is inserted as a link wrapping the selection (or as the URL text if no selection) and the prompt closes (test case ID-31). URLs that don't pass a basic `http(s)://` shape MUST be rejected client-side.
+5. **Given** the cursor is in the textarea with or without a selection, **When** the user clicks `C.5` Link, **Then** a URL prompt opens; on confirm, the entered URL is inserted as a link wrapping the selection (or as the URL text if no selection) and the prompt closes (test case ID-31). URL validation MUST: (a) require `http://` or `https://` scheme; (b) reject `javascript:`, `data:`, `vbscript:`, `file:`, and any other non-http(s) scheme (per constitution §IV XSS); (c) reject malformed URLs that fail `new URL(input)` parsing. Rejected input keeps the prompt open with an inline error.
 6. **Given** text is selected, **When** the user clicks `C.6` Quote, **Then** the selection toggles a blockquote (test case ID-32).
 7. The serialised message format MUST be the same shape on submit regardless of whether formatting was applied — see **Key Entities → Kudos** for the storage decision and [NEEDS-CLARIFICATION-2].
 
@@ -157,6 +157,25 @@ The user can flip the `Gửi ẩn danh` checkbox (`G`) so the Kudos is delivered
 
 ---
 
+### User Story 8 — Manage hashtag chips on the Kudos (Priority: P1)
+
+The user adds 1 – 5 hashtags via the `+ Hashtag` opener; each pick renders as a chip in `E.2`. A chip's `x` removes it. Hashtag selection IS required (FR-002), but the interaction itself — open dropdown → pick → chip appears → click x → chip disappears — is its own behavioral contract distinct from US2's "is the form valid".
+
+**Why this priority**: US1 cannot be completed end-to-end without exercising this interaction (a valid submission needs ≥1 chip), and the dropdown→chip flow is the only place in the modal where the user touches `GET /api/hashtags`. P1 because it is on the MVP critical path.
+
+**Independent Test**: Open the modal. Click `+ Hashtag` → a dropdown of available hashtags appears, fed by `GET /api/hashtags` (ID-34). Pick `#TeamWork` → it appears as a chip in `E.2`, the dropdown closes. Add two more → 3 chips render side-by-side (ID-35). Click `x` on chip #1 → it disappears and the other two remain (ID-36).
+
+**Acceptance Scenarios**:
+
+1. **Given** the modal is open with zero hashtag chips, **When** the user clicks `+ Hashtag`, **Then** a dropdown opens fed by `GET /api/hashtags` (cached via `useHashtags()`) and renders every hashtag in `public.hashtags` not already chipped.
+2. **Given** the dropdown is open, **When** the user picks a hashtag, **Then** a chip is appended to `E.2` with the hashtag's display name (e.g. `#TeamWork`), the dropdown closes, and `hashtag_ids` in form state appends the picked id (test case ID-34).
+3. **Given** the user submits with exactly one chip + recipient + message, **Then** `POST /api/kudos` is issued with `hashtag_ids.length === 1` and returns 201 (test case ID-15).
+4. **Given** the user has added five chips, **When** they observe `E.2`, **Then** all five chips are visible side-by-side (test case ID-35 extended) AND `+ Hashtag` is hidden so a 6th cannot be picked (test cases ID-16, ID-17, ID-53); the dropdown trigger reappears only after a chip is removed.
+5. **Given** chips `Tag1` and `Tag2` are present, **When** the user clicks `x` on `Tag1`'s chip, **Then** `Tag1` disappears, `Tag2` remains, and `hashtag_ids` in form state drops `Tag1`'s id (test case ID-36).
+6. **Given** a hashtag is already chipped, **When** the user re-opens the dropdown, **Then** that hashtag is either greyed-out or absent from the list — picking a duplicate must be impossible (covers the "duplicate hashtag" edge case below).
+
+---
+
 ### User Story 7 — Cancel without sending (Priority: P3)
 
 The user can close the modal at any time via `H.1` Hủy; no data is persisted and any in-flight uploads should be cancelled if technically possible.
@@ -182,9 +201,10 @@ The user can close the modal at any time via `H.1` Hủy; no data is persisted a
 - **Duplicate hashtag**: A hashtag already in the chip list cannot be selected again — the dropdown should grey-out the already-picked entries.
 - **All five image uploads in flight when Gửi is clicked**: Submit waits (or is disabled) until every upload resolves; pending uploads show a spinner on the thumbnail, failures show an `x` overlay.
 - **Image upload size limit**: Reject files over the storage bucket's per-file limit (see [NEEDS-CLARIFICATION-5]) before sending bytes; show inline `Ảnh quá lớn` toast.
-- **Mention of an inactive / deleted user**: The mention autocomplete only returns active Sunners; storing user_id (not display name) protects against rename, but if the mentioned user is later deleted the mention should render as `@<deleted user>`.
+- **Mention of an inactive / deleted user (read path, historical Kudos)**: When a Kudos created in the past contains a mention whose `user_id` has since been deleted, the **read** surfaces (Live board feed, copy-link landing) MUST render that mention as plain text `@<deleted user>` — they don't reject the whole Kudos. This is a render-side concern of those surfaces, not this modal.
+- **Mention of an inactive / deleted user (write path, this modal)**: When the *user being composed right now* tries to submit a Kudos containing a mention token whose target has been deactivated between picker and submit, `POST /api/kudos` returns `400 mention_unknown` and the modal handles it per US5 Scenario 6. The mention autocomplete itself only returns active Sunners, so the race window is narrow but non-zero.
 - **Network failure on submit**: Surface a toast (`Gửi không thành công, vui lòng thử lại`) and keep the modal open with form state intact — no destructive close on error.
-- **Server returns 409 (recipient changed star tier between picker and submit)**: Treat as a 500-class error path; show the same retry toast. Tier resolution is the server's job, not the client's.
+- **Unexpected 5xx on submit**: Treat any 5xx (including DB exceptions surfaced as `500 kudos_create_failed`) the same as a network failure: keep the modal open, show the retry toast, do not clear form state. No assumption about server-side recovery — the user re-clicks `Gửi` to retry.
 - **Pre-launch / event closed**: If the Sun\* Awards event is not active (per `getEventConfig()` from `lib/content/event`), `POST /api/kudos` returns `403 event_closed`; the client surfaces a non-dismissable toast and disables `Gửi`.
 - **Recipient deactivated between pick and submit**: The autocomplete returned the user, the sender picked them, but the user was deactivated (or deleted) before the sender clicks `Gửi`. The server resolves this by returning `400 recipient_unknown`; the modal stays open, the recipient field re-enters its invalid state with the inline message `Người nhận không khả dụng, vui lòng chọn lại`, and the chosen value is cleared so the user can re-pick.
 - **Image upload retry**: When an individual upload fails (network blip, server 5xx, server-rejected MIME), the failed thumbnail renders with a retry affordance + remove `x`. Clicking retry re-issues the upload with the same file blob. Submit cannot proceed while any image is in `failed` state — the user must retry or remove it.
@@ -248,7 +268,12 @@ The modal is a centered overlay. Field order (top → bottom): A title → B rec
 
 - Modal MUST be operable at every viewport milestone the constitution mandates (see constitution §V). On the smallest mandated viewport the modal occupies the full viewport with the footer pinned to the bottom; on the larger viewports it renders as a centered overlay. The exact breakpoint values are owned by `design-style.md` (fetched at implementation time), not this spec.
 - All interactive elements MUST satisfy WCAG 2.1 AA minimums per constitution §V (touch-target size, color contrast, focus-visible indication, keyboard navigability). Numeric thresholds are owned by the constitution, not this spec.
-- The toolbar (`C`) MUST follow the WAI-ARIA **toolbar pattern**: a single composite control reachable by Tab; arrow keys move between buttons; Enter/Space activates the focused button.
+- The toolbar (`C`) MUST follow the WAI-ARIA **toolbar pattern**: a single composite control reachable by Tab; arrow keys move between buttons; Enter/Space activates the focused button. `C` carries `role="toolbar"` + `aria-label="Định dạng văn bản"` (`Format text` in en).
+- The modal root MUST carry `role="dialog"`, `aria-modal="true"`, and `aria-labelledby="<title-id>"` pointing at `A`'s rendered DOM id so assistive tech announces the title `Gửi lời cám ơn và ghi nhận đến đồng đội` on open.
+- Toggle toolbar buttons (`C.1`–`C.4`, `C.6`) MUST set `aria-pressed` to reflect the active formatting state on the current selection; the URL-action button (`C.5`) MUST NOT use `aria-pressed`. Each button MUST have an `aria-label` describing the action (e.g. `In đậm` for `C.1`).
+- Field labels (`B.1`, `E.1`, `F.1`) MUST be wired to their inputs via `<label for>` / `aria-labelledby`; the required-field asterisk (`*`) MUST also carry `aria-label="bắt buộc"` so it's not silently announced as a glyph.
+- Error messages (`Không được để trống`, `Tối đa 5 hashtag`, `Định dạng file không hợp lệ`, etc.) MUST be exposed to assistive tech via `aria-describedby` on the offending field; the field MUST also set `aria-invalid="true"` until the user corrects it.
+- The toast surface used for submit-error / rate-limit / mention-unknown messages MUST be a polite live region (`role="status"` or `aria-live="polite"`); the non-dismissable variants (rate-limit cooldown, event-closed) SHOULD be `role="alert"` / `aria-live="assertive"` since the user cannot proceed until they read them.
 
 ### Localization
 
@@ -326,6 +351,7 @@ The modal is a centered overlay. Field order (top → bottom): A title → B rec
 | `/api/users/search?q=<chars>` | GET | Recipient autocomplete + `@mention` autocomplete (FR-004, FR-014) | Each debounced keystroke in B.2; each character after `@` in D | **Exists** (Live board US13) |
 | `/api/hashtags` | GET | Hashtag dropdown options (E.2) | Open of the `+ Hashtag` dropdown | **Exists** (Live board US3) |
 | `/api/uploads/kudos-images` | POST `multipart/form-data` | Upload one image, return `{ id, storage_path }` (FR-007, FR-008) | Each picked file in F.5 | **New** — see [NEEDS-CLARIFICATION-4] |
+| `/api/uploads/kudos-images/:id` | DELETE | Drop an uploaded image that the user removed before submit, or that was orphaned by `Hủy` (FR-008, FR-011). Returns 204 / 404 (idempotent) | `F.2`/`F.3`/`F.4` `x` click; `H.1` Hủy with in-flight or resolved uploads | **New** — see [NEEDS-CLARIFICATION-4] (orphan-sweep cron is the fallback for clients that never call DELETE) |
 | `/api/kudos` | POST | Create the Kudos row + hashtag rows + image rows in a single transaction (FR-005, FR-006, FR-012) | `H.2 Gửi` click | **New** — the Live board's US1 contracted this and this spec defines it |
 
 ### `POST /api/kudos` — payload contract (predicted)
