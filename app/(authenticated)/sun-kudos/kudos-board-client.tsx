@@ -18,7 +18,7 @@ interface KudosBoardClientProps {
 export function KudosBoardClient({ feed }: KudosBoardClientProps) {
   return (
     <div className="flex w-full max-w-3xl flex-col gap-12">
-      <AllKudosFeed data={feed} />
+      <AllKudosFeed initial={feed} />
     </div>
   );
 }

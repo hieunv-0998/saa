@@ -1,5 +1,4 @@
 import Image from 'next/image';
-import { redirect } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
@@ -9,10 +8,8 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter, HOMEPAGE_FOOTER_NAV } from '@/components/layout/site-footer';
 import { FloatingWidget } from '@/components/layout/floating-widget';
 import { getAllKudosPage } from '@/lib/kudos/queries';
-import {
-  KUDOS_PAGE_SIZE_DEFAULT,
-  paginationParamsSchema,
-} from '@/lib/kudos/validation';
+import { KUDOS_PAGE_SIZE_DEFAULT } from '@/lib/kudos/validation';
+import { filterCacheKey } from '@/lib/kudos-board/url-state';
 import { KudosBoardClient } from './kudos-board-client';
 
 // Sun* Kudos Live board (/sun-kudos) — Figma frame MaZUn5xHXZ.
@@ -20,22 +17,24 @@ import { KudosBoardClient } from './kudos-board-client';
 // auth state here to drive the shared header (notification badge, account
 // menu) and to pass viewerId to data hydration.
 //
-// In this MVP slice the page renders the All Kudos feed (US9). Subsequent
-// stories (Highlight carousel, Spotlight, sidebar, leaderboards) will be
-// slotted into KudosBoardClient alongside the feed.
+// Per resolved Q7 (revamped 2026-05-12), the All Kudos feed uses a manual
+// `Load more` accumulator — this Server Component fetches only the FIRST
+// batch (page=1); subsequent batches load client-side via GET /api/kudos.
+// Filters (?hashtag, ?department) are deep-linkable; pagination is not.
 
 interface SunKudosPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+function paramAsString(value: string | string[] | undefined): string | null {
+  if (typeof value === 'string' && value.length > 0) return value;
+  return null;
+}
+
 export default async function SunKudosPage({ searchParams }: SunKudosPageProps) {
   const raw = await searchParams;
-  const parsed = paginationParamsSchema.safeParse({
-    page: raw.page,
-    limit: raw.limit,
-  });
-  const requestedPage = parsed.success ? parsed.data.page : 1;
-  const limit = parsed.success ? parsed.data.limit : KUDOS_PAGE_SIZE_DEFAULT;
+  const hashtagId = paramAsString(raw.hashtag);
+  const departmentId = paramAsString(raw.department);
 
   // Resolve auth state — middleware ensures we're authenticated here, but
   // tolerate Supabase being unreachable in dev (matches awards page pattern).
@@ -60,20 +59,16 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
     // Supabase unreachable — render with safe defaults.
   }
 
-  // Fetch the requested page; if the user asked for an out-of-range page
-  // (e.g. via a stale bookmark), redirect to the clamped page so the URL
-  // matches what we render.
+  // Server-prefetch the FIRST batch only. Subsequent batches go through
+  // GET /api/kudos when the user clicks "Load more" in AllKudosFeed.
   const feed = await getAllKudosPage({
-    page: requestedPage,
-    limit,
+    page: 1,
+    limit: KUDOS_PAGE_SIZE_DEFAULT,
+    hashtagId,
+    departmentId,
     viewerId,
   });
-  if (feed.totalPages > 0 && feed.page !== requestedPage) {
-    const safe = new URLSearchParams();
-    if (feed.page > 1) safe.set('page', String(feed.page));
-    const qs = safe.toString();
-    redirect(qs ? `/sun-kudos?${qs}` : '/sun-kudos');
-  }
+  const feedKey = filterCacheKey({ hashtag: hashtagId, department: departmentId });
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">
@@ -111,7 +106,11 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
         "
       >
         <KudosHero />
-        <KudosBoardClient feed={feed} />
+        {/*
+          `key={feedKey}` re-mounts the feed (and resets its load-more
+          accumulator) whenever a filter changes, per the new Q7 contract.
+        */}
+        <KudosBoardClient key={feedKey} feed={feed} />
       </main>
 
       <SiteFooter nav={HOMEPAGE_FOOTER_NAV} />

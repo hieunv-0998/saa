@@ -213,6 +213,11 @@
       "allKudos": "Hiện tại chưa có Kudos nào.",
       "highlight": "Chưa có Kudos nổi bật."
     },
+    "feed": {
+      "loadMore": "Xem thêm",
+      "loading": "Đang tải…",
+      "loadFailed": "Không tải thêm được Kudos. Vui lòng thử lại."
+    },
     "toast": {
       "linkCopied": "Link copied — ready to share!",
       "clipboardUnavailable": "Không sao chép được link — trình duyệt đã chặn quyền truy cập clipboard."

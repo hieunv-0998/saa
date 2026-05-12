@@ -213,6 +213,11 @@
       "allKudos": "No Kudos yet.",
       "highlight": "No featured Kudos yet."
     },
+    "feed": {
+      "loadMore": "Load more",
+      "loading": "Loading…",
+      "loadFailed": "Couldn't load more Kudos. Please try again."
+    },
     "toast": {
       "linkCopied": "Link copied — ready to share!",
       "clipboardUnavailable": "Could not copy the link — your browser blocked clipboard access."
