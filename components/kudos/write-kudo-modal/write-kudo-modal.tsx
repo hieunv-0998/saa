@@ -1,301 +1,226 @@
-import Image from 'next/image';
+'use client';
+
+import { useCallback, useEffect, useReducer, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { Dialog } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/toast';
+import type { KudosCreateInput } from '@/lib/kudos/validation';
+import { HashtagField } from './hashtag-field';
+import { RecipientField } from './recipient-field';
+import { RichTextEditor } from './rich-text-editor';
+import {
+  cooldownSecondsRemaining,
+  formReducer,
+  initialFormState,
+} from './state';
+import { SubmitFooter } from './submit-footer';
+import { useCreateKudos, type CreateKudosError } from './use-create-kudos';
 
 /**
- * **STATIC VISUAL SHELL** — Viết Kudo (Send-Kudos) modal.
+ * **Viết Kudo modal — P1 MVP assembly (T035)**.
  *
- * This is the layout / pixel-fidelity scaffold generated from Figma
- * frame `ihQ26W78P2` (`520:11647` "Viết KUDO" instance). It renders the
- * modal content WITHOUT the surrounding Dialog overlay (the page route
- * that mounts it owns backdrop / focus trap / open state).
+ * Replaces the static visual shell from commit 2bb72ab. Wires every
+ * Phase 3 sub-component into a single Dialog overlay with a single
+ * `useReducer(formReducer, initialFormState)` driving state.
  *
- * **Out of scope here** — every interactive concern (state, validation,
- * `@mention`, image upload, TipTap editor, submit, anonymous toggle):
- * those land in the subsequent /momorph.implement tasks per
- * `tasks.md` T025..T060. The buttons and inputs render decoratively.
+ * **DOM order** matches spec ID-3:
+ *   Title → Recipient (B) → Toolbar + Textarea (C+D) → Hashtag (E) → Footer (H)
  *
- * **Spec/Figma drift flagged** — the Figma frame includes a `Danh hiệu`
- * (Award title) field between B (recipient) and the textarea that is
- * NOT documented in `spec.md` (the original `list_design_items` call
- * didn't surface it). It's a required field with the helper text
- * `Ví dụ: Người truyền động lực cho tôi. Danh hiệu sẽ hiển thị làm
- * tiêu đề Kudos của bạn.`. The toolbar also shows a `Tiêu chuẩn cộng
- * đồng` link (right-aligned, coral text) absent from the spec. Both
- * are rendered visually here; reconcile with the spec in a follow-up.
+ * Image uploader (F) and Anonymous toggle (G) are deferred to Phase 4
+ * (US3 / T039–T043) and Phase 7 (US6 / T053–T055) respectively — the
+ * static-shell renderings of those sections are intentionally omitted
+ * from this P1 MVP so the form state stays tight on the critical path.
+ * The "Danh hiệu" field that the Figma frame contains but the spec
+ * omits is likewise deferred pending spec reconciliation.
+ *
+ * **Cooldown ticker** — when the form is in `submitStatus === 'cooldown'`,
+ * a `setInterval` fires `COOLDOWN_TICK` once per second so the footer's
+ * `Gửi (Ns)` countdown stays live. The interval clears the moment
+ * the reducer transitions out of `'cooldown'`.
+ *
+ * **Submit / cancel flow**:
+ *   - Hủy → dispatch RESET → call `onClose()` (the modal stays
+ *     unmounted by the parent after `onClose` flips `open` to false).
+ *   - Gửi → dispatch SUBMIT_START → call `useCreateKudos.mutate()`.
+ *     On success: invalidate cache + dispatch SUBMIT_OK + call
+ *     `onClose()`. On error: parse the envelope, surface the toast,
+ *     dispatch SUBMIT_ERROR with the code (and `cooldownUntil` when
+ *     the server returned `429 rate_limited` with `Retry-After`).
  */
-export function WriteKudoModal() {
+export interface WriteKudoModalProps {
+  /** Mount toggle — when false, the Dialog renders nothing (the
+   *  reducer stays alive across opens to support draft preservation
+   *  in a future iteration; today every open starts from initialFormState). */
+  open: boolean;
+  /** Called when the user dismisses the modal (Hủy / Esc / backdrop). */
+  onClose: () => void;
+}
+
+export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
+  const t = useTranslations('kudosBoard.writeDialog');
+  const tErrors = useTranslations('kudosBoard.writeDialog.errors');
+  const { show } = useToast();
+
+  const [state, dispatch] = useReducer(formReducer, initialFormState);
+  // `showRequiredErrors` flips on after the first Gửi click with a
+  // half-filled form, so the inline `aria-invalid` / error copy on
+  // each field surfaces only after the user has tried to submit
+  // (avoids screaming red on initial render).
+  const [showRequiredErrors, setShowRequiredErrors] = useState(false);
+
+  // COOLDOWN_TICK pump — only mounted while the reducer is in
+  // 'cooldown'. Clears when the state transitions out.
+  useEffect(() => {
+    if (state.submitStatus !== 'cooldown') return;
+    const id = window.setInterval(() => {
+      dispatch({ type: 'COOLDOWN_TICK' });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [state.submitStatus]);
+
+  // useCreateKudos — onSuccess closes the modal, onError surfaces the
+  // toast + dispatches SUBMIT_ERROR with the right code so the
+  // reducer can drive the field-level invalid state.
+  const createKudos = useCreateKudos({
+    onSuccess: () => {
+      dispatch({ type: 'SUBMIT_OK' });
+      setShowRequiredErrors(false);
+      onClose();
+    },
+    onError: (err: CreateKudosError) => {
+      const cooldownUntil =
+        err.retryAfter !== undefined
+          ? Date.now() + err.retryAfter * 1000
+          : undefined;
+      dispatch({
+        type: 'SUBMIT_ERROR',
+        code: err.code,
+        cooldownUntil,
+      });
+
+      // Map the error code to the localised Vietnamese toast.
+      const tone: 'error' = 'error';
+      switch (err.code) {
+        case 'recipient_unknown':
+          show(tErrors('recipientUnknown'), { tone });
+          break;
+        case 'mention_unknown':
+          show(tErrors('mentionUnknown'), { tone });
+          break;
+        case 'rate_limited':
+          show(
+            tErrors('rateLimited', {
+              minutes: Math.max(1, Math.ceil((err.retryAfter ?? 60) / 60)),
+            }),
+            { tone },
+          );
+          break;
+        case 'event_closed':
+          show(tErrors('eventClosed'), { tone });
+          break;
+        case 'invalid_payload':
+        case 'kudos_self_send':
+        case 'hashtag_unknown':
+        case 'image_unknown':
+        default:
+          show(tErrors('submitFailed'), { tone });
+          break;
+      }
+    },
+  });
+
+  const handleSubmit = useCallback(() => {
+    setShowRequiredErrors(true);
+    // The footer already gates this via isSubmitDisabled — but
+    // because state is dispatched synchronously, double-click +
+    // post-mutation race conditions can briefly produce an enabled
+    // state. Guard one more time before mutating.
+    if (!state.recipientId || state.hashtagIds.length === 0) return;
+
+    dispatch({ type: 'SUBMIT_START' });
+    const payload: KudosCreateInput = {
+      recipientId: state.recipientId,
+      message: state.message,
+      hashtagIds: state.hashtagIds,
+      imagePaths: state.images
+        .filter((img) => img.status === 'ready')
+        .map((img) => img.storagePath),
+      anonymous: state.anonymous,
+      anonymousDisplayName: state.anonymous
+        ? state.anonymousDisplayName
+        : null,
+    };
+    createKudos.mutate(payload);
+  }, [
+    state.recipientId,
+    state.hashtagIds,
+    state.message,
+    state.images,
+    state.anonymous,
+    state.anonymousDisplayName,
+    createKudos,
+  ]);
+
+  const handleCancel = useCallback(() => {
+    // Abort in-flight uploads (spec edge case 25e + US7 Scenario 3).
+    state.images.forEach((img) => {
+      img.controller?.abort();
+    });
+    dispatch({ type: 'RESET' });
+    setShowRequiredErrors(false);
+    onClose();
+  }, [state.images, onClose]);
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="write-kudo-title"
-      className="flex w-[752px] flex-col gap-8 rounded-3xl bg-[var(--color-kudos-card)] p-10 font-[var(--font-montserrat)]"
+    <Dialog
+      open={open}
+      onClose={handleCancel}
+      title={t('title')}
+      panelClassName="w-[752px] max-w-[95vw] bg-[var(--color-kudos-card)] rounded-3xl p-10"
+      closeLabel={t('cancel')}
+      showCloseButton={false}
     >
-      {/* A — Title */}
-      <h2
-        id="write-kudo-title"
-        className="w-full text-center text-[32px] font-bold leading-[40px] text-[var(--color-kudos-card-fg)]"
+      <div
+        className="flex flex-col gap-8"
+        data-testid="write-kudo-modal"
+        data-cooldown-seconds={cooldownSecondsRemaining(state)}
       >
-        Gửi lời cám ơn và ghi nhận đến đồng đội
-      </h2>
+        <RecipientField
+          recipientId={state.recipientId}
+          recipientLabel={state.recipientLabel}
+          onSelect={(recipient) =>
+            dispatch({ type: 'SET_RECIPIENT', recipient })
+          }
+          showRequiredError={showRequiredErrors}
+        />
 
-      {/* B — Người nhận */}
-      <FormRow label="Người nhận">
-        <SearchInput placeholder="Tìm kiếm" />
-      </FormRow>
-
-      {/*
-        Danh hiệu — NEW field surfaced by the Figma frame, not in spec.md.
-        Layout: same row pattern as B (label + input) plus a helper
-        text underneath.
-      */}
-      <div className="flex w-full flex-col gap-1">
-        <FormRow label="Danh hiệu">
-          <SearchInput placeholder="Dành tặng một danh hiệu cho đồng đội" />
-        </FormRow>
-        <p className="ml-[162px] text-base font-bold leading-6 text-[#999] [letter-spacing:0.15px]">
-          Ví dụ: Người truyền động lực cho tôi.
-          <br />
-          Danh hiệu sẽ hiển thị làm tiêu đề Kudos của bạn.
-        </p>
-      </div>
-
-      {/* Content — C toolbar + D textarea + D.1 hint + E hashtag + F images */}
-      <div className="flex w-full flex-col gap-6">
-        {/* Toolbar + textarea wrapper (Nhập kudo) */}
-        <div className="flex w-full flex-col items-end gap-1">
-          {/* C toolbar above textarea, D textarea below — sharing the bordered container shape via rounded corners */}
-          <div className="w-full">
-            <ToolbarRow />
-            <TextArea placeholder="Hãy gửi gắm lời cám ơn và ghi nhận đến đồng đội tại đây nhé!" />
-          </div>
-          {/* D.1 hint */}
-          <p className="w-full text-center text-base font-bold leading-6 text-[var(--color-kudos-card-fg)] [letter-spacing:0.5px]">
-            Bạn có thể “@ + tên” để nhắc tới đồng nghiệp khác
+        <div className="flex w-full flex-col gap-1">
+          <RichTextEditor
+            onPlainTextChange={(text) =>
+              dispatch({ type: 'UPDATE_EDITOR', message: text })
+            }
+            disabled={state.submitStatus === 'pending'}
+          />
+          <p className="w-full text-center text-base font-bold leading-6 text-[var(--color-kudos-card-fg)]">
+            {t('editorHint')}
           </p>
         </div>
 
-        {/* E — Hashtag row */}
-        <FormRow label="Hashtag">
-          <div className="flex items-center">
-            <ChipButton label="Hashtag" sub="Tối đa 5" />
-          </div>
-        </FormRow>
-
-        {/* F — Image row */}
-        <div className="flex w-full items-center gap-4">
-          <span className="w-[146px] shrink-0 text-[22px] font-bold leading-7 text-[var(--color-kudos-card-fg)]">
-            Image
-          </span>
-          <div className="flex items-center gap-4">
-            <Thumbnail />
-            <Thumbnail />
-            <Thumbnail />
-            <Thumbnail />
-            <Thumbnail />
-            <ChipButton label="Image" sub="Tối đa 5" />
-          </div>
-        </div>
-      </div>
-
-      {/* G — Gửi ẩn danh checkbox */}
-      <label className="flex w-full items-center gap-4 cursor-pointer">
-        <span
-          aria-hidden="true"
-          className="inline-block h-6 w-6 rounded border border-[#999] bg-white"
+        <HashtagField
+          hashtagIds={state.hashtagIds}
+          onAdd={(hashtagId) => dispatch({ type: 'ADD_HASHTAG', hashtagId })}
+          onRemove={(hashtagId) =>
+            dispatch({ type: 'REMOVE_HASHTAG', hashtagId })
+          }
+          showRequiredError={showRequiredErrors}
         />
-        <span className="text-[22px] font-bold leading-7 text-[#999]">
-          Gửi lời cám ơn và ghi nhận ẩn danh
-        </span>
-      </label>
 
-      {/* H — Footer */}
-      <div className="flex w-full items-stretch gap-6">
-        <button
-          type="button"
-          className="flex items-center justify-center gap-2 rounded border border-[#998C5F] bg-[rgba(255,234,158,0.10)] px-10 py-4"
-        >
-          <span className="text-base font-bold leading-6 text-[var(--color-kudos-card-fg)]">
-            Hủy
-          </span>
-          <Image
-            src="/assets/sun-kudos/icons/write-kudo-modal/close.svg"
-            alt=""
-            width={24}
-            height={24}
-          />
-        </button>
-        <button
-          type="button"
-          className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#FFEA9E] p-4"
-        >
-          <span className="text-base font-bold leading-6 text-[var(--color-kudos-card-fg)]">
-            Gửi
-          </span>
-          <Image
-            src="/assets/sun-kudos/icons/write-kudo-modal/send.svg"
-            alt=""
-            width={24}
-            height={24}
-          />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Label + input layout shared by B (Người nhận) and Danh hiệu rows.
- * Label is fixed 146px wide; input fills the rest with gap 16.
- */
-function FormRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex w-full items-center gap-4">
-      <div className="flex w-[146px] shrink-0 items-center gap-0.5">
-        <span className="text-[22px] font-bold leading-7 text-[var(--color-kudos-card-fg)]">
-          {label}
-        </span>
-        <span className="text-base font-bold leading-5 text-[#CF1322]">*</span>
-      </div>
-      <div className="flex-1">{children}</div>
-    </div>
-  );
-}
-
-/**
- * White rounded-8 input with placeholder + chevron-down on the right.
- * Used by B (recipient) and Danh hiệu.
- */
-function SearchInput({ placeholder }: { placeholder: string }) {
-  return (
-    <div className="flex w-full items-center justify-between rounded-lg border border-[#998C5F] bg-white px-6 py-4">
-      <span className="text-base font-bold leading-6 text-[#999] [letter-spacing:0.15px]">
-        {placeholder}
-      </span>
-      <Image
-        src="/assets/sun-kudos/icons/write-kudo-modal/chevron-down.svg"
-        alt=""
-        width={24}
-        height={24}
-        aria-hidden="true"
-      />
-    </div>
-  );
-}
-
-/** Six toolbar icon buttons (C.1–C.6) + a right-aligned community-standards link. */
-function ToolbarRow() {
-  const tools: Array<{ src: string; alt: string; rounded?: string }> = [
-    {
-      src: '/assets/sun-kudos/icons/write-kudo-modal/bold.svg',
-      alt: 'Bold',
-      rounded: 'rounded-tl-lg',
-    },
-    {
-      src: '/assets/sun-kudos/icons/write-kudo-modal/italic.svg',
-      alt: 'Italic',
-    },
-    {
-      src: '/assets/sun-kudos/icons/write-kudo-modal/strikethrough.svg',
-      alt: 'Strikethrough',
-    },
-    {
-      src: '/assets/sun-kudos/icons/write-kudo-modal/number-list.svg',
-      alt: 'Number list',
-    },
-    {
-      src: '/assets/sun-kudos/icons/write-kudo-modal/link.svg',
-      alt: 'Link',
-    },
-    {
-      src: '/assets/sun-kudos/icons/write-kudo-modal/quote.svg',
-      alt: 'Quote',
-    },
-  ];
-  return (
-    <div className="flex w-full items-center">
-      {tools.map((t) => (
-        <button
-          key={t.alt}
-          type="button"
-          aria-label={t.alt}
-          className={`flex h-10 items-center justify-center border border-r-0 border-[#998C5F] bg-transparent px-4 py-2.5 last:border-r ${t.rounded ?? ''}`}
-        >
-          <Image src={t.src} alt="" width={24} height={24} />
-        </button>
-      ))}
-      <button
-        type="button"
-        className="flex h-10 flex-1 items-center justify-end rounded-tr-lg border border-l-0 border-[#998C5F] bg-transparent px-4 py-2.5"
-      >
-        <span className="text-base font-bold leading-6 text-[#E46060] [letter-spacing:0.15px]">
-          Tiêu chuẩn cộng đồng
-        </span>
-      </button>
-    </div>
-  );
-}
-
-/** D textarea — bordered, white bg, 200px tall, with placeholder. */
-function TextArea({ placeholder }: { placeholder: string }) {
-  return (
-    <textarea
-      placeholder={placeholder}
-      className="block h-[200px] min-h-[120px] w-full resize-none rounded-b-lg border border-t-0 border-[#998C5F] bg-white pl-6 pt-4 text-base font-bold leading-6 text-[var(--color-kudos-card-fg)] placeholder:text-[#999] [letter-spacing:0.15px] focus:outline-none"
-    />
-  );
-}
-
-/** Pill-shaped chip button used for both `+ Hashtag` (E) and `+ Image` (F.5). */
-function ChipButton({ label, sub }: { label: string; sub: string }) {
-  return (
-    <button
-      type="button"
-      className="flex h-12 items-center gap-2 rounded-lg border border-[#998C5F] bg-white px-2 py-1"
-    >
-      <Image
-        src="/assets/sun-kudos/icons/write-kudo-modal/plus.svg"
-        alt=""
-        width={24}
-        height={24}
-      />
-      <span className="text-left text-[11px] font-bold leading-4 text-[#999] [letter-spacing:0.5px]">
-        {label}
-        <br />
-        {sub}
-      </span>
-    </button>
-  );
-}
-
-/** F.2–F.5 thumbnail — 80×80 sample image with a red close button overlay. */
-function Thumbnail() {
-  return (
-    <div className="relative h-20 w-20 rounded-[18px] border border-[#998C5F] bg-white p-0">
-      <Image
-        src="/assets/sun-kudos/icons/write-kudo-modal/sample-image.png"
-        alt=""
-        width={80}
-        height={80}
-        className="h-20 w-20 rounded border border-[#FFEA9E] object-cover"
-      />
-      <button
-        type="button"
-        aria-label="Remove image"
-        className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-[#D4271D] p-[1.43px]"
-      >
-        <Image
-          src="/assets/sun-kudos/icons/write-kudo-modal/close-tiny.svg"
-          alt=""
-          width={17}
-          height={17}
+        <SubmitFooter
+          state={state}
+          onCancel={handleCancel}
+          onSubmit={handleSubmit}
         />
-      </button>
-    </div>
+      </div>
+    </Dialog>
   );
 }
