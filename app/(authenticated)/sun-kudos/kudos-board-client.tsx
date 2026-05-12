@@ -4,14 +4,17 @@ import { AllKudosFeed } from '@/components/kudos/all-kudos-feed';
 import { FilterBar } from '@/components/kudos/filter-bar';
 import { HighlightCarousel } from '@/components/kudos/highlight-carousel';
 import { KudosSidebar } from '@/components/kudos/sidebar';
+import { KudosSpotlightBoard } from '@/components/kudos/spotlight-board';
 import { useTranslations } from 'next-intl';
 import type {
+  ActivityRow,
   Department,
   Hashtag,
   KudosCard,
   LeaderboardEntry,
   MyStats,
   PaginatedKudos,
+  SpotlightBoard,
 } from '@/types/kudos';
 
 interface KudosBoardClientProps {
@@ -21,6 +24,8 @@ interface KudosBoardClientProps {
   departments: readonly Department[];
   stats: MyStats | null;
   giftLeaderboard: readonly LeaderboardEntry[];
+  spotlight: SpotlightBoard;
+  activity: readonly ActivityRow[];
 }
 
 /**
@@ -37,6 +42,8 @@ export function KudosBoardClient({
   departments,
   stats,
   giftLeaderboard,
+  spotlight,
+  activity,
 }: KudosBoardClientProps) {
   const t = useTranslations('kudosBoard');
 
@@ -45,6 +52,7 @@ export function KudosBoardClient({
       <div className="flex w-full max-w-3xl flex-col gap-10">
         <FilterBar hashtags={hashtags} departments={departments} />
         <HighlightCarousel items={highlight} />
+        <KudosSpotlightBoard board={spotlight} activity={activity} />
         <section
           aria-labelledby="all-kudos-section-heading"
           className="flex flex-col gap-6"

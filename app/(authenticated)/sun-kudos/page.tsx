@@ -8,12 +8,14 @@ import { SiteHeader } from '@/components/layout/site-header';
 import { SiteFooter, HOMEPAGE_FOOTER_NAV } from '@/components/layout/site-footer';
 import { FloatingWidget } from '@/components/layout/floating-widget';
 import {
+  getActivityTicker,
   getAllKudosPage,
   getDepartments,
   getGiftLeaderboard,
   getHashtags,
   getHighlight,
   getMyStats,
+  getSpotlight,
 } from '@/lib/kudos/queries';
 import { KUDOS_PAGE_SIZE_DEFAULT } from '@/lib/kudos/validation';
 import { filterCacheKey } from '@/lib/kudos-board/url-state';
@@ -70,28 +72,38 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
   // Server-prefetch every initial-render dataset in parallel. The All Kudos
   // FIRST batch goes here; subsequent batches go through GET /api/kudos when
   // the user clicks Load more in AllKudosFeed.
-  const [feed, highlight, hashtags, departments, giftLeaderboard, statsResult] =
-    await Promise.all([
-      getAllKudosPage({
-        page: 1,
-        limit: KUDOS_PAGE_SIZE_DEFAULT,
-        hashtagId,
-        departmentId,
-        viewerId,
-      }),
-      getHighlight({
-        hashtagId,
-        departmentId,
-        viewerId,
-        limit: 5,
-      }),
-      getHashtags(),
-      getDepartments(),
-      getGiftLeaderboard({ limit: 10 }),
-      viewerId
-        ? getMyStats({ viewerId }).catch(() => null)
-        : Promise.resolve(null),
-    ]);
+  const [
+    feed,
+    highlight,
+    hashtags,
+    departments,
+    giftLeaderboard,
+    statsResult,
+    spotlight,
+    activity,
+  ] = await Promise.all([
+    getAllKudosPage({
+      page: 1,
+      limit: KUDOS_PAGE_SIZE_DEFAULT,
+      hashtagId,
+      departmentId,
+      viewerId,
+    }),
+    getHighlight({
+      hashtagId,
+      departmentId,
+      viewerId,
+      limit: 5,
+    }),
+    getHashtags(),
+    getDepartments(),
+    getGiftLeaderboard({ limit: 10 }),
+    viewerId
+      ? getMyStats({ viewerId }).catch(() => null)
+      : Promise.resolve(null),
+    getSpotlight({ hashtagId, departmentId, limit: 500 }),
+    getActivityTicker({ limit: 20 }),
+  ]);
   const stats: MyStats | null = statsResult;
   const feedKey = filterCacheKey({ hashtag: hashtagId, department: departmentId });
 
@@ -144,6 +156,8 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
           departments={departments}
           stats={stats}
           giftLeaderboard={giftLeaderboard}
+          spotlight={spotlight}
+          activity={activity}
         />
       </main>
 
