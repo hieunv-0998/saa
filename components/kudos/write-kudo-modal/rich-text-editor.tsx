@@ -1,14 +1,57 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { EditorContent, useEditor } from '@tiptap/react';
+import type { Editor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
 import { Link } from '@tiptap/extension-link';
+import { Mention } from '@tiptap/extension-mention';
 import { Placeholder } from '@tiptap/extension-placeholder';
 import { useToast } from '@/components/ui/toast';
+import type { UserSummary } from '@/types/kudos';
+import { MentionPopover } from './mention-popover';
 import { validateUrl } from './url-validator';
+
+/**
+ * Detects whether the cursor is right after an `@<query>` token in
+ * the editor's text. Returns the trigger position + the query (the
+ * chars after `@`) or null when no trigger is active.
+ *
+ * Used by the rich-text editor's onUpdate to drive the mention
+ * popover without going through TipTap's Suggestion plugin's full
+ * React bridge — keeps the integration test-friendly in jsdom.
+ *
+ * Trigger rules:
+ *   - `@` must be preceded by whitespace, line start, or the
+ *     paragraph boundary (so `email@example.com` doesn't trigger).
+ *   - The query is the alphanumeric/diacritic run after `@` and
+ *     before the cursor.
+ *   - The trigger closes the moment whitespace appears in the run.
+ */
+interface MentionTrigger {
+  from: number;
+  to: number;
+  query: string;
+}
+function detectMentionTrigger(editor: Editor): MentionTrigger | null {
+  const { selection } = editor.state;
+  if (!selection.empty) return null;
+  const $pos = selection.$from;
+  const cursor = $pos.pos;
+  const paragraphStart = $pos.start();
+  const textBefore = editor.state.doc.textBetween(paragraphStart, cursor, '\n', '\0');
+  // Find the last @ before the cursor.
+  const atIdx = textBefore.lastIndexOf('@');
+  if (atIdx === -1) return null;
+  const before = atIdx === 0 ? '' : textBefore.slice(atIdx - 1, atIdx);
+  if (before && !/\s/.test(before)) return null;
+  const query = textBefore.slice(atIdx + 1);
+  if (/\s/.test(query)) return null;
+  const from = paragraphStart + atIdx;
+  return { from, to: cursor, query };
+}
 
 /**
  * `C_Chức năng` + `D_text filed` — the toolbar + textarea combo for
@@ -58,8 +101,39 @@ export function RichTextEditor({
   const tErrors = useTranslations('kudosBoard.writeDialog.errors');
   const { show } = useToast();
 
+  // Mention popover state. Tracked in React so the popover can render
+  // alongside the editor; the trigger detection happens in onUpdate.
+  const [mentionState, setMentionState] = useState<{
+    open: boolean;
+    query: string;
+    trigger: MentionTrigger | null;
+    items: UserSummary[];
+    isLoading: boolean;
+    position?: { top: number; left: number };
+  }>({
+    open: false,
+    query: '',
+    trigger: null,
+    items: [],
+    isLoading: false,
+  });
+  const fetchAbortRef = useRef<AbortController | null>(null);
+
   const editor = useEditor({
     extensions: [
+      // Mention node spec — provides the `mention` node our hand-rolled
+      // markdown serializer (T024) already knows how to serialise as
+      // `@[label](user:id)`. We don't configure the official Suggestion
+      // plugin here because its lifecycle is callback-driven; the
+      // popover state is owned by React above and the trigger is
+      // detected in `onUpdate` below.
+      Mention.configure({
+        HTMLAttributes: { class: 'kudos-mention font-bold text-[#E46060]' },
+        // The suggestion option is required but unused (Suggestion's
+        // command callback won't fire because we never type @ through
+        // its trigger detection — we use our own).
+        suggestion: { char: '@' },
+      }),
       StarterKit.configure({
         // Headings are out — the Kudos message body is paragraph + the
         // 6 toolbar marks, nothing else.
@@ -118,11 +192,110 @@ export function RichTextEditor({
     },
     immediatelyRender: false,
     // The editor's internal state is the source of truth; sync the
-    // plain-text shadow up to the reducer on every transaction.
+    // plain-text shadow up to the reducer on every transaction, and
+    // detect / refresh the mention-popover trigger.
     onUpdate: ({ editor: nextEditor }) => {
       onPlainTextChange(nextEditor.getText());
+      const trigger = detectMentionTrigger(nextEditor);
+      if (trigger) {
+        setMentionState((prev) => ({
+          ...prev,
+          open: true,
+          query: trigger.query,
+          trigger,
+        }));
+      } else {
+        setMentionState((prev) =>
+          prev.open ? { ...prev, open: false, trigger: null } : prev,
+        );
+      }
+    },
+    onSelectionUpdate: ({ editor: nextEditor }) => {
+      // Cursor moved without text changes (arrow keys, click) — close
+      // the popover if the cursor moved out of the trigger region.
+      const trigger = detectMentionTrigger(nextEditor);
+      if (!trigger) {
+        setMentionState((prev) =>
+          prev.open ? { ...prev, open: false, trigger: null } : prev,
+        );
+      }
     },
   });
+
+  // Fetch users matching the current query against
+  // /api/users/search?includeSelf=1 (FR-020 — mention autocomplete
+  // includes the viewer). Debounce by stashing the AbortController so
+  // a fast-typing user doesn't pile up stale fetches.
+  useEffect(() => {
+    if (!mentionState.open) return;
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+    const q = mentionState.query.trim();
+    if (q.length === 0) {
+      // No query yet — render the empty-state hint until the user types.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setMentionState((prev) => ({ ...prev, items: [], isLoading: false }));
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMentionState((prev) => ({ ...prev, isLoading: true }));
+    void (async () => {
+      try {
+        const response = await fetch(
+          `/api/users/search?q=${encodeURIComponent(q)}&includeSelf=1`,
+          {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+          },
+        );
+        if (!response.ok) throw new Error(`search failed (${response.status})`);
+        const data = (await response.json()) as { items: UserSummary[] };
+        if (!controller.signal.aborted) {
+          setMentionState((prev) => ({
+            ...prev,
+            items: data.items,
+            isLoading: false,
+          }));
+        }
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        console.error('[RichTextEditor] mention search failed', cause);
+        setMentionState((prev) => ({ ...prev, items: [], isLoading: false }));
+      }
+    })();
+    return () => controller.abort();
+  }, [mentionState.open, mentionState.query]);
+
+  const handleMentionSelect = useCallback(
+    (user: UserSummary) => {
+      if (!editor || !mentionState.trigger) return;
+      const { from, to } = mentionState.trigger;
+      editor
+        .chain()
+        .focus()
+        .insertContentAt({ from, to }, [
+          {
+            type: 'mention',
+            attrs: { id: user.id, label: user.fullName },
+          },
+          { type: 'text', text: ' ' },
+        ])
+        .run();
+      setMentionState({
+        open: false,
+        query: '',
+        trigger: null,
+        items: [],
+        isLoading: false,
+      });
+    },
+    [editor, mentionState.trigger],
+  );
+
+  const handleMentionClose = useCallback(() => {
+    setMentionState((prev) => ({ ...prev, open: false, trigger: null }));
+  }, []);
 
   // T045 — Link button handler. Opens a URL prompt; validates via
   // url-validator (which mirrors the markdown serialiser's allowlist
@@ -243,6 +416,18 @@ export function RichTextEditor({
 
       {/* D — Editor body */}
       <EditorContent editor={editor} />
+
+      {/* Mention popover (US5 / T051). Rendered as a sibling so its
+          absolute positioning doesn't shift the editor layout. */}
+      <MentionPopover
+        open={mentionState.open}
+        query={mentionState.query}
+        items={mentionState.items}
+        isLoading={mentionState.isLoading}
+        onSelect={handleMentionSelect}
+        onClose={handleMentionClose}
+        position={mentionState.position}
+      />
     </div>
   );
 }

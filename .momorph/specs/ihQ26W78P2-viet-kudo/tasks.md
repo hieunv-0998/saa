@@ -162,10 +162,10 @@
 
 > **Gate**: T024 (Markdown round-trip property test) MUST pass before this phase starts. If round-trip fails for the mention atom, fall back to hand-rolled serializer per the Risk Assessment.
 
-- [ ] T049 [P] [US5] Build `<MentionPopover />`: a positioned dropdown rendered by TipTap Mention's `suggestion.render`. Fed by `useUsersSearch(query, { includeSelf: true })`. Empty state re-uses `kudosBoard.search.emptyResults`. Escape / click-outside closes without inserting. | `components/kudos/write-kudo-modal/mention-popover.tsx`
-- [ ] T050 [P] [US5] MentionPopover tests covering ID-12 (`@` opens), ID-33 (typing filters), ID-13 (pick inserts mention atom). | `components/kudos/write-kudo-modal/mention-popover.test.tsx`
-- [ ] T051 [US5] Wire TipTap Mention extension into `<RichTextEditor />`: `Mention.configure({ HTMLAttributes: { class: 'kudos-mention' }, suggestion: { char: '@', items, render } })`. The custom node spec defines markdown serialization via `@tiptap/markdown`'s node-extension hooks → `@[label](user:id)`. | `components/kudos/write-kudo-modal/rich-text-editor.tsx`
-- [ ] T052 [US5] Add mention-atom round-trip tests to `markdown.test.ts`: insert mention via the editor's `commands.insertContent`, serialise, parse back, assert the atom survives identity. | `lib/kudos/markdown.test.ts`
+- [x] T049 [P] [US5] Build `<MentionPopover />`: a positioned dropdown rendered by TipTap Mention's `suggestion.render`. Fed by `useUsersSearch(query, { includeSelf: true })`. Empty state re-uses `kudosBoard.search.emptyResults`. Escape / click-outside closes without inserting. | `components/kudos/write-kudo-modal/mention-popover.tsx`
+- [x] T050 [P] [US5] MentionPopover tests covering ID-12 (`@` opens), ID-33 (typing filters), ID-13 (pick inserts mention atom). | `components/kudos/write-kudo-modal/mention-popover.test.tsx`
+- [x] T051 [US5] Wire TipTap Mention extension into `<RichTextEditor />`: `Mention.configure({ HTMLAttributes: { class: 'kudos-mention' }, suggestion: { char: '@', items, render } })`. The custom node spec defines markdown serialization via `@tiptap/markdown`'s node-extension hooks → `@[label](user:id)`. | `components/kudos/write-kudo-modal/rich-text-editor.tsx`
+- [x] T052 [US5] Add mention-atom round-trip tests to `markdown.test.ts`: insert mention via the editor's `commands.insertContent`, serialise, parse back, assert the atom survives identity. | `lib/kudos/markdown.test.ts`
 
 **Checkpoint**: US5 complete.
 

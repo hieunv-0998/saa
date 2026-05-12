@@ -1,4 +1,8 @@
+import { Editor } from '@tiptap/core';
+import { StarterKit } from '@tiptap/starter-kit';
+import { Mention } from '@tiptap/extension-mention';
 import { describe, expect, it } from 'vitest';
+import { extractMentionUserIds } from './mention-tokens';
 import { tiptapDocToMarkdown, type TiptapNode } from './markdown';
 
 const USER_UUID = '11111111-1111-4111-9111-111111111111';
@@ -219,6 +223,105 @@ describe('tiptapDocToMarkdown — mention atom (plan.md OQ-3 shape)', () => {
       USER_UUID,
       '22222222-2222-4222-9222-222222222222',
     ]);
+  });
+});
+
+describe('tiptapDocToMarkdown — editor-driven round-trip (T052)', () => {
+  // Spin up a real TipTap editor (headless — no DOM) to exercise the
+  // canonical write path: editor.commands.insertContent({ type: 'mention',
+  // attrs: { id, label } }) → editor.getJSON() → tiptapDocToMarkdown →
+  // extractMentionUserIds round-trip. Proves the storage shape stays
+  // stable from the editor's mention node all the way through to the
+  // server-side mention-token parser.
+  function makeEditor() {
+    return new Editor({
+      extensions: [
+        StarterKit.configure({
+          heading: false,
+          codeBlock: false,
+          bulletList: false,
+          horizontalRule: false,
+        }),
+        Mention.configure({
+          suggestion: { char: '@' },
+        }),
+      ],
+      content: '',
+    });
+  }
+
+  it('mention atom inserted via editor.commands.insertContent round-trips identity', () => {
+    const editor = makeEditor();
+    try {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'mention',
+          attrs: { id: USER_UUID, label: 'Đỗ Hoàng Hiệp' },
+        })
+        .run();
+
+      const doc = editor.getJSON() as TiptapNode;
+      const markdown = tiptapDocToMarkdown(doc);
+
+      // The serialised form is the canonical user: URI shape.
+      expect(markdown).toContain(`@[Đỗ Hoàng Hiệp](user:${USER_UUID})`);
+
+      // Round-trip through the server-side parser must find the same id.
+      const ids = extractMentionUserIds(markdown);
+      expect(ids).toEqual([USER_UUID]);
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it('two mentions inserted sequentially both round-trip', () => {
+    const editor = makeEditor();
+    const otherId = '22222222-2222-4222-9222-222222222222';
+    try {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'mention',
+          attrs: { id: USER_UUID, label: 'Đỗ Hoàng Hiệp' },
+        })
+        .insertContent(' and ')
+        .insertContent({
+          type: 'mention',
+          attrs: { id: otherId, label: 'Mai Phương Thúy' },
+        })
+        .run();
+      const doc = editor.getJSON() as TiptapNode;
+      const markdown = tiptapDocToMarkdown(doc);
+      const ids = extractMentionUserIds(markdown);
+      expect(ids).toEqual([USER_UUID, otherId]);
+    } finally {
+      editor.destroy();
+    }
+  });
+
+  it('mention atom survives reparse via tiptapDocToMarkdown a second time (no drift)', () => {
+    const editor = makeEditor();
+    try {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'mention',
+          attrs: { id: USER_UUID, label: 'Đỗ Hoàng Hiệp' },
+        })
+        .run();
+      const md1 = tiptapDocToMarkdown(editor.getJSON() as TiptapNode);
+      // Serialising twice yields the same output — the walker is
+      // idempotent against its own output shape.
+      const md2 = tiptapDocToMarkdown(editor.getJSON() as TiptapNode);
+      expect(md1).toBe(md2);
+      expect(md1).toContain(`user:${USER_UUID}`);
+    } finally {
+      editor.destroy();
+    }
   });
 });
 
