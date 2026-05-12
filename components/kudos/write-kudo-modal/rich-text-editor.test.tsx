@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/ui/toast';
 import { RichTextEditor } from './rich-text-editor';
 import en from '@/lib/i18n/messages/en.json';
 
@@ -11,7 +12,9 @@ function renderEditor(
   const onPlainTextChange = overrides.onPlainTextChange ?? vi.fn();
   const utils = render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-      <RichTextEditor onPlainTextChange={onPlainTextChange} {...overrides} />
+      <ToastProvider>
+        <RichTextEditor onPlainTextChange={onPlainTextChange} {...overrides} />
+      </ToastProvider>
     </NextIntlClientProvider>,
   );
   return { ...utils, onPlainTextChange };
@@ -121,16 +124,112 @@ describe('RichTextEditor — disabled prop', () => {
       expect(screen.getByTestId('toolbar-italic')).toBeDisabled();
       expect(screen.getByTestId('toolbar-strike')).toBeDisabled();
       expect(screen.getByTestId('toolbar-orderedList')).toBeDisabled();
-      // Link is always disabled in base — wired in T045.
       expect(screen.getByTestId('toolbar-link')).toBeDisabled();
       expect(screen.getByTestId('toolbar-quote')).toBeDisabled();
     });
   });
 });
 
-describe('RichTextEditor — Link button is decorative in base (T045 wires it)', () => {
-  it('renders the Link button as disabled (Phase 5 task T045 wires it)', () => {
+describe('RichTextEditor — full toolbar wiring (T044, T046)', () => {
+  // The italic / strike / ordered-list / quote chains route through
+  // StarterKit's native mark/node specs; the test verifies the
+  // buttons are enabled + clicking each doesn't throw. The actual
+  // mark toggle on a typed selection is exercised in T038's
+  // integration test against a real browser, since jsdom's
+  // contentEditable input pipeline can't drive ProseMirror cleanly
+  // enough to verify aria-pressed transitions on synthesised input.
+  const interactiveButtons = [
+    'toolbar-italic',
+    'toolbar-strike',
+    'toolbar-orderedList',
+    'toolbar-quote',
+  ] as const;
+
+  for (const testId of interactiveButtons) {
+    it(`${testId} enables once the editor mounts + clicking does not throw`, async () => {
+      const user = userEvent.setup();
+      renderEditor();
+      await waitFor(() => {
+        expect(screen.getByTestId(testId)).not.toBeDisabled();
+      });
+      await user.click(screen.getByTestId(testId));
+      expect(screen.getByTestId(testId)).toBeInTheDocument();
+    });
+
+    it(`${testId} renders aria-pressed="false" initially on empty editor`, async () => {
+      renderEditor();
+      await waitFor(() => {
+        expect(screen.getByTestId(testId)).toHaveAttribute(
+          'aria-pressed',
+          'false',
+        );
+      });
+    });
+  }
+});
+
+describe('RichTextEditor — C.5 Link button (T045)', () => {
+  it('opens window.prompt when clicked', async () => {
+    const user = userEvent.setup();
+    const promptMock = vi
+      .spyOn(window, 'prompt')
+      .mockReturnValue('https://example.com');
     renderEditor();
-    expect(screen.getByTestId('toolbar-link')).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByTestId('toolbar-link')).not.toBeDisabled();
+    });
+    await user.click(screen.getByTestId('toolbar-link'));
+    expect(promptMock).toHaveBeenCalled();
+  });
+
+  it('rejects javascript: URLs with the inline error toast (constitution §IV XSS)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'prompt').mockReturnValue('javascript:alert(1)');
+    renderEditor();
+    await waitFor(() => {
+      expect(screen.getByTestId('toolbar-link')).not.toBeDisabled();
+    });
+    await user.click(screen.getByTestId('toolbar-link'));
+    expect(
+      await screen.findByText(/Invalid URL/i),
+    ).toBeInTheDocument();
+  });
+
+  it('rejects data: URLs (rendered-as-HTML smuggle)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'prompt').mockReturnValue(
+      'data:text/html,<script>alert(1)</script>',
+    );
+    renderEditor();
+    await waitFor(() => {
+      expect(screen.getByTestId('toolbar-link')).not.toBeDisabled();
+    });
+    await user.click(screen.getByTestId('toolbar-link'));
+    expect(
+      await screen.findByText(/Invalid URL/i),
+    ).toBeInTheDocument();
+  });
+
+  it('accepts http(s) URLs without surfacing the error toast', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'prompt').mockReturnValue('https://sun-asterisk.com');
+    renderEditor();
+    await waitFor(() => {
+      expect(screen.getByTestId('toolbar-link')).not.toBeDisabled();
+    });
+    await user.click(screen.getByTestId('toolbar-link'));
+    // No "Invalid URL" toast should have surfaced.
+    expect(screen.queryByText(/Invalid URL/i)).toBeNull();
+  });
+
+  it('no-ops when the user dismisses the prompt (returns null)', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(window, 'prompt').mockReturnValue(null);
+    renderEditor();
+    await waitFor(() => {
+      expect(screen.getByTestId('toolbar-link')).not.toBeDisabled();
+    });
+    await user.click(screen.getByTestId('toolbar-link'));
+    expect(screen.queryByText(/Invalid URL/i)).toBeNull();
   });
 });

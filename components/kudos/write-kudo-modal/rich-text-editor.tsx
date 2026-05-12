@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { StarterKit } from '@tiptap/starter-kit';
+import { Link } from '@tiptap/extension-link';
 import { Placeholder } from '@tiptap/extension-placeholder';
+import { useToast } from '@/components/ui/toast';
+import { validateUrl } from './url-validator';
 
 /**
  * `C_Chức năng` + `D_text filed` — the toolbar + textarea combo for
@@ -52,6 +55,8 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const t = useTranslations('kudosBoard.writeDialog');
   const tToolbar = useTranslations('kudosBoard.writeDialog.toolbar');
+  const tErrors = useTranslations('kudosBoard.writeDialog.errors');
+  const { show } = useToast();
 
   const editor = useEditor({
     extensions: [
@@ -64,6 +69,22 @@ export function RichTextEditor({
         // Figma toolbar.
         bulletList: false,
         horizontalRule: false,
+        // StarterKit ships its own Link mark via "link"; we disable it
+        // and use @tiptap/extension-link directly so we can configure
+        // the protocol allowlist + autolink behaviour explicitly (US4
+        // Scenario 5).
+        link: false,
+      }),
+      Link.configure({
+        // Constitution §IV XSS: only http/https; the editor will
+        // strip any href that doesn't match.
+        protocols: ['http', 'https'],
+        // No auto-detection of pasted URLs as links — the user
+        // explicitly chooses via the C.5 toolbar prompt. Avoids
+        // accidentally linkifying `https://...` text that the user
+        // typed as plain reference.
+        autolink: false,
+        openOnClick: false,
       }),
       Placeholder.configure({
         placeholder: t('editorPlaceholder'),
@@ -79,6 +100,21 @@ export function RichTextEditor({
           'kudos-editor-content min-h-[200px] w-full px-6 py-4 text-base font-bold leading-6 text-[var(--color-kudos-card-fg)] focus:outline-none',
         'aria-label': t('editorPlaceholder'),
       },
+      // T048: paste-strip-unsupported-marks (spec edge 25g). The
+      // editor's schema already drops every mark/node not in the
+      // configured extensions, but we additionally scrub raw HTML
+      // pasted from clipboard sources (Slack / Google Docs / Word):
+      //   - <script> tags and on* event handlers (XSS defence)
+      //   - embedded <style> tags (CSS injection)
+      //   - <img>, <iframe>, <object>, <embed>, <svg> (no images in
+      //     the message body — they go through the F section)
+      transformPastedHTML(html) {
+        return html
+          .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+          .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+          .replace(/<(img|iframe|object|embed|svg)\b[^>]*>/gi, '')
+          .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+      },
     },
     immediatelyRender: false,
     // The editor's internal state is the source of truth; sync the
@@ -87,6 +123,45 @@ export function RichTextEditor({
       onPlainTextChange(nextEditor.getText());
     },
   });
+
+  // T045 — Link button handler. Opens a URL prompt; validates via
+  // url-validator (which mirrors the markdown serialiser's allowlist
+  // exactly); on success, wraps the current selection in a link mark.
+  // If no selection exists, inserts the URL as link text at the cursor.
+  const handleLinkClick = useCallback(() => {
+    if (!editor) return;
+    // window.prompt is the canonical browser URL prompt — adequate
+    // for v1. A native modal/popover is a Phase 9 polish item.
+    const raw = window.prompt(tToolbar('link'), '');
+    if (raw === null) return; // user dismissed
+    const result = validateUrl(raw);
+    if (!result.ok) {
+      show(tErrors('urlInvalid'), { tone: 'error' });
+      return;
+    }
+    const url = result.url;
+    const { from, to, empty } = editor.state.selection;
+    if (empty) {
+      // No text selected — insert the URL as both text and href.
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'text',
+          text: url,
+          marks: [{ type: 'link', attrs: { href: url } }],
+        })
+        .run();
+    } else {
+      editor
+        .chain()
+        .focus()
+        .setTextSelection({ from, to })
+        .extendMarkRange('link')
+        .setLink({ href: url })
+        .run();
+    }
+  }, [editor, show, tErrors, tToolbar]);
 
   // Mirror the disabled prop into the editor's editable state if it
   // toggles after mount (e.g. submit goes pending).
@@ -146,13 +221,9 @@ export function RichTextEditor({
         <ToolbarButton
           icon="link"
           ariaLabel={tToolbar('link')}
-          active={false}
-          // T045 (Phase 5) wires the URL prompt + validateUrl. Base
-          // button is a no-op so the layout matches Figma.
-          onClick={() => {
-            // no-op in base — wired in T045
-          }}
-          disabled
+          active={editor?.isActive('link') ?? false}
+          onClick={handleLinkClick}
+          disabled={!editor || disabled}
           testId="toolbar-link"
         />
         <ToolbarButton

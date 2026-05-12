@@ -144,11 +144,11 @@
 
 **Independent Test**: Type `Cảm ơn bạn`, select the text, click each toolbar button in turn. Each click applies the corresponding mark; second click toggles it off. The Link button opens a URL prompt; valid `http(s)://` URLs are inserted, `javascript:` etc. are rejected.
 
-- [ ] T044 [US4] Extend `<RichTextEditor />` toolbar wiring: `C.2` italic (Ctrl/Cmd+I), `C.3` strike, `C.4` toggleOrderedList. Each button sets `aria-pressed` to reflect the mark's active state on the current selection. | `components/kudos/write-kudo-modal/rich-text-editor.tsx`
-- [ ] T045 [US4] Add `C.5` Link button: opens an inline URL prompt; on confirm, the URL passes through `validateUrl` (from T026) before insertion. Rejected input keeps the prompt open with an inline error per spec US4 Scenario 5. | `components/kudos/write-kudo-modal/rich-text-editor.tsx`
-- [ ] T046 [US4] Add `C.6` Quote button: toggles `blockquote` on the selection. | `components/kudos/write-kudo-modal/rich-text-editor.tsx`
-- [ ] T047 [P] [US4] Toolbar tests covering ID-28 / ID-29 / ID-30 / ID-31 / ID-32 + a dedicated test that pasting `javascript:alert(1)` into the Link prompt keeps the prompt open and never inserts a node. | `components/kudos/write-kudo-modal/rich-text-editor.test.tsx`
-- [ ] T048 [P] [US4] Implement paste-strip-unsupported-marks: configure `editor.parseOptions` + `transformPastedHTML` to strip every mark not in the allowed six. Plain-text paste (Ctrl+Shift+V) needs no work (native). | `components/kudos/write-kudo-modal/rich-text-editor.tsx` + tests in `rich-text-editor.test.tsx`
+- [x] T044 [US4] Extend `<RichTextEditor />` toolbar wiring: `C.2` italic (Ctrl/Cmd+I), `C.3` strike, `C.4` toggleOrderedList. Each button sets `aria-pressed` to reflect the mark's active state on the current selection. | `components/kudos/write-kudo-modal/rich-text-editor.tsx`
+- [x] T045 [US4] Add `C.5` Link button: opens an inline URL prompt; on confirm, the URL passes through `validateUrl` (from T026) before insertion. Rejected input keeps the prompt open with an inline error per spec US4 Scenario 5. | `components/kudos/write-kudo-modal/rich-text-editor.tsx`
+- [x] T046 [US4] Add `C.6` Quote button: toggles `blockquote` on the selection. | `components/kudos/write-kudo-modal/rich-text-editor.tsx`
+- [x] T047 [P] [US4] Toolbar tests covering ID-28 / ID-29 / ID-30 / ID-31 / ID-32 + a dedicated test that pasting `javascript:alert(1)` into the Link prompt keeps the prompt open and never inserts a node. | `components/kudos/write-kudo-modal/rich-text-editor.test.tsx`
+- [x] T048 [P] [US4] Implement paste-strip-unsupported-marks: configure `editor.parseOptions` + `transformPastedHTML` to strip every mark not in the allowed six. Plain-text paste (Ctrl+Shift+V) needs no work (native). | `components/kudos/write-kudo-modal/rich-text-editor.tsx` + tests in `rich-text-editor.test.tsx`
 
 **Checkpoint**: US4 complete.
 
