@@ -1,12 +1,16 @@
 import 'server-only';
 
 import type {
+  ActivityRow,
   Department,
   Hashtag,
   KudosCard,
   LeaderboardEntry,
   MyStats,
   PaginatedKudos,
+  SpotlightBoard,
+  SpotlightNode,
+  UserSpotlightDetail,
   UserSummary,
 } from '@/types/kudos';
 import { getStarLevel } from '@/lib/kudos/star-levels';
@@ -275,6 +279,154 @@ const LEADERBOARD_DESCRIPTIONS = [
   'Just opened a Sun* Hoodie',
   'Just opened a Mystery Box',
 ];
+
+// ---------------------------------------------------------------------------
+// Spotlight board (US8)
+// ---------------------------------------------------------------------------
+
+/** Total kudos in the system — exposed in the B.7.1 `<N> KUDOS` label. */
+const TOTAL_MOCK_KUDOS_FOR_SPOTLIGHT = 388;
+
+/**
+ * Names rendered on the Spotlight canvas. Mix of Sunner samples — the
+ * real layout draws from `kudos_recipients` aggregated by recipient_id;
+ * here we just spread a generous list with deterministic positions.
+ */
+const SPOTLIGHT_NAMES = [
+  'Đỗ Hoàng Hiệp',
+  'Mai Phương Thúy',
+  'Nguyễn Bá Chức',
+  'Lê Kiều Trang',
+  'Dương Thúy An',
+  'Nguyễn Hoàng Linh',
+  'Nguyễn Văn Quy',
+  'Trần Thị Mai',
+  'Hồ Quang Hiếu',
+  'Phạm Quỳnh Anh',
+  'Lý Minh Tâm',
+  'Vũ Quốc Đạt',
+  'Nguyễn Phương Lan',
+  'Đoàn Hoài Nam',
+  'Hoàng Diệu Linh',
+  'Trịnh Văn Khôi',
+  'Phan Thanh Hà',
+  'Bùi Thị Hồng',
+  'Lê Anh Tú',
+  'Tống Văn Bình',
+  'Nguyễn Đức Hùng',
+  'Trần Khánh Linh',
+  'Đặng Quang Vinh',
+  'Lê Mỹ Hạnh',
+  'Phạm Văn Đức',
+  'Hoàng Văn Trung',
+  'Nguyễn Thu Hiền',
+  'Lý Thanh Trúc',
+  'Vũ Văn Toàn',
+  'Phạm Thị Nga',
+];
+
+const SPOTLIGHT_VARIANTS: SpotlightNode['variant'][] = ['sm', 'md', 'lg'];
+
+export function mockGetSpotlight({
+  limit = 500,
+}: {
+  hashtagId?: string | null;
+  departmentId?: string | null;
+  limit?: number;
+} = {}): SpotlightBoard {
+  // Deterministic radial-ish layout: walk names in a phyllotaxis-style
+  // distribution so positions don't all overlap on the centre.
+  const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+  const SCALE = 28;
+  const count = Math.min(limit, SPOTLIGHT_NAMES.length);
+  const nodes: SpotlightNode[] = Array.from({ length: count }, (_, i) => {
+    const radius = SCALE * Math.sqrt(i + 1);
+    const angle = i * GOLDEN_ANGLE;
+    const x = Math.round(Math.cos(angle) * radius);
+    const y = Math.round(Math.sin(angle) * radius);
+    return {
+      userId: `spotlight-user-${i}`,
+      name: SPOTLIGHT_NAMES[i],
+      x,
+      y,
+      variant: SPOTLIGHT_VARIANTS[i % SPOTLIGHT_VARIANTS.length],
+    };
+  });
+  return {
+    totalKudos: TOTAL_MOCK_KUDOS_FOR_SPOTLIGHT,
+    nodes,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Activity ticker (US8)
+// ---------------------------------------------------------------------------
+
+const ACTIVITY_TICKER_NAMES = [
+  'Nguyễn Bá Chức',
+  'Đỗ Hoàng Hiệp',
+  'Mai Phương Thúy',
+  'Lê Kiều Trang',
+  'Dương Thúy An',
+  'Hồ Quang Hiếu',
+  'Vũ Quốc Đạt',
+  'Bùi Thị Hồng',
+];
+
+export function mockGetActivityTicker({
+  limit = 20,
+}: {
+  limit?: number;
+} = {}): ActivityRow[] {
+  const count = Math.min(limit, 30);
+  return Array.from({ length: count }, (_, i) => {
+    const minutesAgo = i * 7 + 2;
+    const occurredAt = new Date(2026, 4, 12, 20, 30 - minutesAgo).toISOString();
+    return {
+      id: `activity-${i}`,
+      kudosId: `mock-kudos-${i % TOTAL_MOCK_KUDOS}`,
+      recipientName:
+        ACTIVITY_TICKER_NAMES[i % ACTIVITY_TICKER_NAMES.length],
+      occurredAt,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// User spotlight detail (US8 lazy hover detail)
+// ---------------------------------------------------------------------------
+
+export function mockGetUserSpotlightDetail({
+  userId,
+}: {
+  userId: string;
+}): UserSpotlightDetail {
+  const indexMatch = /spotlight-user-(\d+)/.exec(userId);
+  const i = indexMatch ? Number.parseInt(indexMatch[1], 10) : 0;
+  const fullName = SPOTLIGHT_NAMES[i % SPOTLIGHT_NAMES.length] ?? 'Sunner';
+  const received = 11 + (i * 5) % 60;
+  const user: UserSummary = {
+    id: userId,
+    fullName,
+    avatarUrl: SAMPLE_AVATARS[i % SAMPLE_AVATARS.length],
+    department: SAMPLE_DEPARTMENTS[i % SAMPLE_DEPARTMENTS.length],
+    kudosReceivedCount: received,
+    starLevel: getStarLevel(received),
+  };
+  const senderName = SPOTLIGHT_NAMES[(i + 7) % SPOTLIGHT_NAMES.length];
+  const receivedAt = new Date(2026, 4, 12, 20 - (i % 12), i % 60).toISOString();
+  return {
+    user,
+    latestKudos: {
+      id: `mock-kudos-${i % TOTAL_MOCK_KUDOS}`,
+      senderName,
+      message:
+        SAMPLE_MESSAGES[i % SAMPLE_MESSAGES.length] ??
+        'Thank you for being awesome!',
+      receivedAt,
+    },
+  };
+}
 
 export function mockGetGiftLeaderboard({
   limit = 10,

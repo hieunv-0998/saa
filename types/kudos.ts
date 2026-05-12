@@ -111,6 +111,21 @@ export interface ActivityRow {
   occurredAt: string;
 }
 
+/**
+ * Lazy detail payload for a Spotlight node — fetched on hover via
+ * GET /api/users/:id/spotlight-detail (TR-004 eager vs lazy split).
+ */
+export interface UserSpotlightDetail {
+  user: UserSummary;
+  latestKudos: {
+    id: string;
+    senderName: string;
+    message: string;
+    /** ISO timestamp when the latest Kudos was received. */
+    receivedAt: string;
+  } | null;
+}
+
 export interface MyStats {
   kudosReceived: number;
   kudosSent: number;

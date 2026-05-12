@@ -11,6 +11,7 @@ import type {
   MyStats,
   PaginatedKudos,
   SpotlightBoard,
+  UserSpotlightDetail,
 } from '@/types/kudos';
 
 /**
@@ -73,14 +74,30 @@ export interface SpotlightArgs extends KudosFilter {
   limit?: number;
 }
 
-export async function getSpotlight(_args: SpotlightArgs): Promise<SpotlightBoard> {
-  throw new Error('getSpotlight: not implemented (US8 / Phase 13)');
+/** TEMPORARY mock body. */
+export async function getSpotlight(args: SpotlightArgs): Promise<SpotlightBoard> {
+  const { mockGetSpotlight } = await import('./mock-data');
+  return mockGetSpotlight({
+    hashtagId: args.hashtagId,
+    departmentId: args.departmentId,
+    limit: args.limit,
+  });
 }
 
-export async function getActivityTicker(_args: {
+/** TEMPORARY mock body. */
+export async function getActivityTicker(args: {
   limit?: number;
-}): Promise<ActivityRow[]> {
-  throw new Error('getActivityTicker: not implemented (US8 / Phase 13)');
+} = {}): Promise<ActivityRow[]> {
+  const { mockGetActivityTicker } = await import('./mock-data');
+  return mockGetActivityTicker({ limit: args.limit });
+}
+
+/** TEMPORARY mock body — lazy per-node detail for the Spotlight hover tooltip. */
+export async function getUserSpotlightDetail(args: {
+  userId: string;
+}): Promise<UserSpotlightDetail> {
+  const { mockGetUserSpotlightDetail } = await import('./mock-data');
+  return mockGetUserSpotlightDetail({ userId: args.userId });
 }
 
 /** TEMPORARY mock body. */
