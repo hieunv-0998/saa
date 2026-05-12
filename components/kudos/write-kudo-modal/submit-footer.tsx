@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
+import { KUDOS_MESSAGE_MAX_LENGTH } from '@/lib/kudos/validation';
 import type { FormState } from './state';
 import {
   cooldownSecondsRemaining,
@@ -9,6 +10,14 @@ import {
   hasInFlightUploads,
   isSubmitDisabled,
 } from './state';
+
+/**
+ * Below the counter-reveal threshold the footer stays silent — the
+ * 2000-char cap is generous enough that most Kudos never see the
+ * counter, and revealing it only near the cap matches spec edge 25c
+ * ("a counter appears once the user is within 100 chars of the cap").
+ */
+const COUNTER_REVEAL_THRESHOLD = KUDOS_MESSAGE_MAX_LENGTH - 100;
 
 /**
  * `H_Frame 538` — modal action footer with `H.1 Hủy` (cancel) +
@@ -50,7 +59,29 @@ export function SubmitFooter({ state, onCancel, onSubmit }: SubmitFooterProps) {
       ? `${t('submit')} (${cooldownSeconds}s)`
       : t('submit');
 
+  const messageLength = state.message.length;
+  const showCounter = messageLength > COUNTER_REVEAL_THRESHOLD;
+  const counterOver = messageLength > KUDOS_MESSAGE_MAX_LENGTH;
+
   return (
+    <div className="flex w-full flex-col gap-2" data-testid="submit-footer-wrapper">
+      {showCounter ? (
+        <div
+          className={[
+            'self-end text-xs font-medium tabular-nums',
+            counterOver
+              ? 'text-[#CF1322]'
+              : 'text-[var(--color-kudos-card-muted,#666)]',
+          ].join(' ')}
+          aria-live="polite"
+          data-testid="submit-footer-counter"
+        >
+          {t('messageCounter', {
+            count: messageLength,
+            max: KUDOS_MESSAGE_MAX_LENGTH,
+          })}
+        </div>
+      ) : null}
     <div className="flex w-full items-stretch gap-6" data-testid="submit-footer">
       {/* H.1 — Hủy. Always enabled so the user can escape at any time
           (including during pending / cooldown). */}
@@ -111,6 +142,7 @@ export function SubmitFooter({ state, onCancel, onSubmit }: SubmitFooterProps) {
             : 'Image upload failed; retry or remove the image'}
         </span>
       )}
+    </div>
     </div>
   );
 }

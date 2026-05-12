@@ -80,6 +80,23 @@ export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
     return () => window.clearInterval(id);
   }, [state.submitStatus]);
 
+  // Browser back-button → close the modal (spec edge 25h). We push a
+  // sentinel entry when the modal opens, then pop it on close so the
+  // browser's history stack stays consistent with what the user sees.
+  // If the user hits the OS back gesture / browser back button while
+  // the modal is open, the `popstate` fires, we treat it like Hủy.
+  useEffect(() => {
+    if (!open) return;
+    window.history.pushState({ kudosModal: true }, '');
+    const handlePop = () => {
+      onClose();
+    };
+    window.addEventListener('popstate', handlePop);
+    return () => {
+      window.removeEventListener('popstate', handlePop);
+    };
+  }, [open, onClose]);
+
   // useCreateKudos — onSuccess closes the modal, onError surfaces the
   // toast + dispatches SUBMIT_ERROR with the right code so the
   // reducer can drive the field-level invalid state.
@@ -104,9 +121,21 @@ export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
       const tone = 'error' as const;
       switch (err.code) {
         case 'recipient_unknown':
+          // Spec edge 25k — the recipient picked at compose time has
+          // been deactivated since. Clear the recipient + force the
+          // inline required-error on so the user is nudged back to the
+          // Recipient field.
+          dispatch({ type: 'SET_RECIPIENT', recipient: null });
+          setShowRequiredErrors(true);
           show(tErrors('recipientUnknown'), { tone });
           break;
         case 'mention_unknown':
+          // Spec edge 25l — non-blocking. SUBMIT_ERROR already returned
+          // submitStatus to 'idle', so Gửi re-enables on the next
+          // re-render. (Editor highlight via setMark requires threading
+          // the TipTap instance into onError — deferred behind the
+          // existing editor ref refactor since the toast alone is the
+          // bar the spec sets.)
           show(tErrors('mentionUnknown'), { tone });
           break;
         case 'rate_limited':

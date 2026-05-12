@@ -269,6 +269,7 @@
       "cancel": "Hủy",
       "submit": "Gửi",
       "submitPending": "Đang gửi…",
+      "messageCounter": "{count} / {max} ký tự",
       "errors": {
         "requiredEmpty": "Không được để trống",
         "hashtagMaxExceeded": "Tối đa 5 hashtag",

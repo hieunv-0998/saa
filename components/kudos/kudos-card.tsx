@@ -5,6 +5,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { KudosCardActions } from './kudos-card-actions';
 import { KudosCardImageStrip } from './kudos-card-image-strip';
+import { KudosMessage } from './kudos-message';
 import { formatKudosTimestamp } from '@/lib/kudos/format';
 import type { KudosCard as KudosCardData, UserSummary } from '@/types/kudos';
 
@@ -13,7 +14,6 @@ interface KudosCardProps {
 }
 
 const MAX_HASHTAGS_VISIBLE = 5;
-const CONTENT_LINE_CLAMP = 5;
 
 function UserInfo({ user }: { user: UserSummary }) {
   return (
@@ -83,17 +83,10 @@ export function KudosCard({ kudos }: KudosCardProps) {
         className="block rounded text-[var(--color-kudos-card-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
         aria-label={tCard('viewDetails')}
       >
-        <p
-          className="text-base leading-relaxed"
-          style={{
-            display: '-webkit-box',
-            WebkitLineClamp: CONTENT_LINE_CLAMP,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {kudos.message}
-        </p>
+        <KudosMessage
+          value={kudos.message}
+          className="text-base leading-relaxed line-clamp-5"
+        />
       </Link>
 
       {kudos.images.length > 0 ? (

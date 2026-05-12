@@ -269,6 +269,7 @@
       "cancel": "Cancel",
       "submit": "Send",
       "submitPending": "Sending…",
+      "messageCounter": "{count} / {max} characters",
       "errors": {
         "requiredEmpty": "Required field",
         "hashtagMaxExceeded": "Maximum 5 hashtags",

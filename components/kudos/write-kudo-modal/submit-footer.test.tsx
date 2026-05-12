@@ -148,6 +148,34 @@ describe('SubmitFooter — cooldown UI (spec edge 25i, FR-019)', () => {
   });
 });
 
+describe('SubmitFooter — length counter (spec edge 25c)', () => {
+  it('is hidden when message length is well below the cap', () => {
+    renderFooter(validState({ message: 'Thanks!' }));
+    expect(screen.queryByTestId('submit-footer-counter')).toBeNull();
+  });
+
+  it('is hidden at exactly the reveal threshold (1900)', () => {
+    renderFooter(validState({ message: 'a'.repeat(1900) }));
+    expect(screen.queryByTestId('submit-footer-counter')).toBeNull();
+  });
+
+  it('appears once the length crosses the reveal threshold (>1900)', () => {
+    renderFooter(validState({ message: 'a'.repeat(1901) }));
+    const counter = screen.getByTestId('submit-footer-counter');
+    expect(counter).toBeInTheDocument();
+    expect(counter.textContent).toContain('1901');
+    expect(counter.textContent).toContain('2000');
+  });
+
+  it('switches to the over-cap color when length > 2000', () => {
+    renderFooter(validState({ message: 'a'.repeat(2001) }));
+    const counter = screen.getByTestId('submit-footer-counter');
+    expect(counter.className).toContain('CF1322');
+    // Gửi must also be disabled because isSubmitDisabled rejects > max.
+    expect(screen.getByTestId('submit-footer-submit')).toBeDisabled();
+  });
+});
+
 describe('SubmitFooter — upload hint (a11y live region)', () => {
   it('announces in-progress upload to AT', () => {
     const ctrl = new AbortController();

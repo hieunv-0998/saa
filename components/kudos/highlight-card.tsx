@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { KudosCardActions } from './kudos-card-actions';
+import { KudosMessage } from './kudos-message';
 import { formatKudosTimestamp } from '@/lib/kudos/format';
 import type { KudosCard as KudosCardData, UserSummary } from '@/types/kudos';
 
@@ -14,7 +15,6 @@ interface HighlightCardProps {
 }
 
 const MAX_HASHTAGS_VISIBLE = 5;
-const HIGHLIGHT_LINE_CLAMP = 3;
 
 function MiniUser({ user }: { user: UserSummary }) {
   return (
@@ -85,17 +85,10 @@ export function HighlightCard({ kudos, isActive = true }: HighlightCardProps) {
         className="block rounded text-[var(--color-kudos-card-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
         aria-label={tCard('viewDetails')}
       >
-        <p
-          className="text-sm leading-relaxed"
-          style={{
-            display: '-webkit-box',
-            WebkitLineClamp: HIGHLIGHT_LINE_CLAMP,
-            WebkitBoxOrient: 'vertical',
-            overflow: 'hidden',
-          }}
-        >
-          {kudos.message}
-        </p>
+        <KudosMessage
+          value={kudos.message}
+          className="text-sm leading-relaxed line-clamp-3"
+        />
       </Link>
 
       {visibleHashtags.length > 0 ? (
