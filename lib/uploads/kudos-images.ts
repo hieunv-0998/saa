@@ -24,11 +24,12 @@ import { ImageUnknownError, InvalidPayloadError } from '@/lib/kudos/errors';
  * the deferred orphan-sweep cron (out of scope for this PR).
  */
 
-/** 10 MiB — plan.md OQ-P5. Reject before sending bytes to storage. */
-export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-
-/** MIME types accepted by the picker (spec FR-009, US3 Scenario 5). */
-export const ACCEPTED_MIME_TYPES = ['image/jpeg', 'image/png'] as const;
+// Re-export the pure constants for callers that already import from
+// here. The canonical definitions live in `./constants.ts` so client
+// components can import without tripping the `'server-only'` guard
+// that lives at the top of this file.
+export { ACCEPTED_MIME_TYPES, IMAGE_MAX_BYTES } from './constants';
+import { ACCEPTED_MIME_TYPES, IMAGE_MAX_BYTES } from './constants';
 
 /**
  * Magic-byte signatures — first N bytes of each accepted MIME type.
