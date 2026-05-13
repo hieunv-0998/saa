@@ -67,8 +67,21 @@ export const likeToggleParamsSchema = z.object({ id: uuid });
 export const KUDOS_PAGE_SIZE_DEFAULT = 20;
 export const KUDOS_PAGE_SIZE_MAX = 50;
 
+/**
+ * Cursor pagination params for GET /api/kudos.
+ *
+ * `cursor` is the opaque token from the previous batch's `nextCursor`.
+ * Omitted / empty means "first batch". The server validates the token
+ * shape — clients must NOT parse or construct cursors locally.
+ */
 export const paginationParamsSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
+  cursor: z
+    .string()
+    .trim()
+    .min(1)
+    .max(256)
+    .nullish()
+    .transform((v) => (v && v.length > 0 ? v : null)),
   limit: z.coerce
     .number()
     .int()

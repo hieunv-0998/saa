@@ -32,12 +32,22 @@ describe('factories/kudos', () => {
     expect(user.starLevel).toBe(2);
   });
 
-  it('computes totalPages when not provided', () => {
+  it('returns a cursor-paginated batch with nextCursor=null by default', () => {
     const page = createPaginatedKudos({
       items: [createKudosCard(), createKudosCard()],
-      total: 43,
       limit: 20,
     });
-    expect(page.totalPages).toBe(3);
+    expect(page.items).toHaveLength(2);
+    expect(page.limit).toBe(20);
+    expect(page.nextCursor).toBeNull();
+  });
+
+  it('lets callers signal more pages via an explicit nextCursor override', () => {
+    const page = createPaginatedKudos({
+      items: [createKudosCard()],
+      limit: 1,
+      nextCursor: 'cursor-2',
+    });
+    expect(page.nextCursor).toBe('cursor-2');
   });
 });

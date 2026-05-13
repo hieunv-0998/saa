@@ -96,10 +96,18 @@ export interface KudosCard {
 
 export interface PaginatedKudos {
   items: KudosCard[];
-  page: number;
+  /** Page size requested for this batch (server may cap). */
   limit: number;
-  total: number;
-  totalPages: number;
+  /**
+   * Opaque cursor for the NEXT batch — pass it back as `cursor` on the
+   * subsequent GET /api/kudos call. `null` means the feed is exhausted
+   * (no more rows after the last item in `items`).
+   *
+   * The token is server-allocated and opaque to the client: do not
+   * parse, sort, or compare it. The current implementation encodes the
+   * next start position in the underlying ordered stream.
+   */
+  nextCursor: string | null;
 }
 
 export interface SpotlightNode {
@@ -164,7 +172,9 @@ export interface KudosFilter {
 }
 
 export interface KudosPageParams extends KudosFilter {
-  page: number;
+  /** Opaque cursor returned by the previous batch (`nextCursor`), or
+   *  `null` to fetch the first batch. */
+  cursor: string | null;
   limit: number;
 }
 

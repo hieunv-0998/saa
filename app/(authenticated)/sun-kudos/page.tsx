@@ -85,7 +85,7 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
     activity,
   ] = await Promise.all([
     getAllKudosPage({
-      page: 1,
+      cursor: null,
       limit: KUDOS_PAGE_SIZE_DEFAULT,
       hashtagId,
       departmentId,

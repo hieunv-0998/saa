@@ -11,9 +11,11 @@
  * nibble `8`) with a kind-discriminator prefix so a stray
  * `mockKudosId(7)` and `mockUserId(7)` never collide:
  *
- *   - kudos id  → `00000000-0000-4000-8000-<seed>`
- *   - user id   → `00000001-0000-4000-8000-<seed>`
- *   - image id  → `00000002-0000-4000-8000-<a*1000+b>`
+ *   - kudos id      → `00000000-0000-4000-8000-<seed>`
+ *   - user id       → `00000001-0000-4000-8000-<seed>`
+ *   - image id      → `00000002-0000-4000-8000-<a*1000+b>`
+ *   - hashtag id    → `00000003-0000-4000-8000-<seed>`
+ *   - department id → `00000004-0000-4000-8000-<seed>`
  *
  * Lives in its own module (no `'server-only'`) so vitest + browser-side
  * helpers can import it freely; the server-only mock-data corpus
@@ -41,4 +43,12 @@ export function mockUserId(seed: number): string {
  */
 export function mockImageId(seedA: number, seedB: number): string {
   return uuid('00000002', seedA * 1000 + seedB);
+}
+
+export function mockHashtagId(seed: number): string {
+  return uuid('00000003', seed);
+}
+
+export function mockDepartmentId(seed: number): string {
+  return uuid('00000004', seed);
 }

@@ -167,17 +167,29 @@ describe('kudosCreateSchema', () => {
 });
 
 describe('paginationParamsSchema', () => {
-  it('coerces string query params and defaults', () => {
-    const result = paginationParamsSchema.safeParse({ page: '3' });
+  it('parses an opaque cursor and applies the default limit', () => {
+    const result = paginationParamsSchema.safeParse({ cursor: 'abc123' });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.page).toBe(3);
+      expect(result.data.cursor).toBe('abc123');
       expect(result.data.limit).toBe(KUDOS_PAGE_SIZE_DEFAULT);
     }
   });
 
-  it('rejects page < 1', () => {
-    expect(paginationParamsSchema.safeParse({ page: 0 }).success).toBe(false);
+  it('treats missing cursor as null (first batch)', () => {
+    const result = paginationParamsSchema.safeParse({});
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.cursor).toBeNull();
+      expect(result.data.limit).toBe(KUDOS_PAGE_SIZE_DEFAULT);
+    }
+  });
+
+  it('coerces and validates the limit', () => {
+    const result = paginationParamsSchema.safeParse({ limit: '10' });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.limit).toBe(10);
+    expect(paginationParamsSchema.safeParse({ limit: 0 }).success).toBe(false);
   });
 });
 

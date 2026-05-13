@@ -21,10 +21,11 @@ import { respond } from '@/lib/api/respond';
  * GET /api/kudos
  *
  * Returns a single batch of the All Kudos feed for the current viewer.
- * The client calls this on every `Load more` click to fetch the next
- * page (page=N+1) and append the items to its accumulator. Initial
+ * Cursor-paginated — the client calls this with the previous batch's
+ * `nextCursor` to fetch the following batch and append items to its
+ * accumulator. Omitting `cursor` returns the first batch. The initial
  * batch is fetched server-side by the page Server Component, NOT via
- * this route (page=1 on mount).
+ * this route.
  *
  * Thin handler per constitution §II — validates query params with
  * Zod, resolves auth via the SSR client, delegates the read to
@@ -35,7 +36,7 @@ export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
 
   const pagination = paginationParamsSchema.safeParse({
-    page: params.get('page'),
+    cursor: params.get('cursor') ?? undefined,
     limit: params.get('limit'),
   });
   if (!pagination.success) {
@@ -71,7 +72,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await getAllKudosPage({
-      page: pagination.data.page,
+      cursor: pagination.data.cursor ?? null,
       limit: pagination.data.limit,
       hashtagId: filter.data.hashtag ?? null,
       departmentId: filter.data.department ?? null,
@@ -158,9 +159,18 @@ export async function POST(req: NextRequest) {
   }
   const parsed = kudosCreateSchema.safeParse(body);
   if (!parsed.success) {
+    // Include the failing field path so the client can pinpoint which
+    // value is wrong (e.g. `hashtagIds.0: Invalid UUID`). Without the
+    // path, every UUID failure read as a generic "Invalid UUID" which
+    // was un-debuggable when mock-data hashtag ids weren't UUID-shaped.
     const tuple = toErrorResponse(
       new InvalidPayloadError(
-        parsed.error.issues.map((issue) => issue.message).join('; '),
+        parsed.error.issues
+          .map((issue) => {
+            const path = issue.path.length > 0 ? issue.path.join('.') : 'body';
+            return `${path}: ${issue.message}`;
+          })
+          .join('; '),
       ),
     );
     return respond.error(tuple.code, tuple.message, tuple.status);
