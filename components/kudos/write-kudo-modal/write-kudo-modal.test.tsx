@@ -127,9 +127,11 @@ afterEach(() => {
 async function fillRequiredFields(
   user: ReturnType<typeof userEvent.setup>,
 ) {
-  // Recipient — type 'Đỗ' → results from mocked /api/users/search →
-  // pick the row → reducer captures recipientId.
-  await user.type(screen.getByPlaceholderText('Search'), 'Đỗ');
+  // Recipient — open the Select2-style popover, type 'Đỗ' → results
+  // from mocked /api/users/search → pick the row → reducer captures
+  // recipientId.
+  await user.click(screen.getByTestId('recipient-trigger'));
+  await user.type(screen.getByTestId('recipient-search'), 'Đỗ');
   const row = await screen.findByText('Đỗ Hoàng Hiệp');
   await user.click(row);
 

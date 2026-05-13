@@ -126,7 +126,8 @@ afterEach(() => {
 async function fillRequiredFields(
   user: ReturnType<typeof userEvent.setup>,
 ) {
-  await user.type(screen.getByPlaceholderText('Search'), 'Đỗ');
+  await user.click(screen.getByTestId('recipient-trigger'));
+  await user.type(screen.getByTestId('recipient-search'), 'Đỗ');
   await user.click(await screen.findByText('Đỗ Hoàng Hiệp'));
 
   const editor = screen.getByTestId('mock-editor');
