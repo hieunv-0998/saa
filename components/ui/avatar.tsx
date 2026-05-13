@@ -27,7 +27,15 @@ interface AvatarProps {
  */
 export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
   const dimension = SIZE_PX[size];
-  const baseClasses = ['relative overflow-hidden rounded-full', className]
+  // `inline-block` is required: a bare `<span>` is `display: inline`,
+  // which ignores explicit width/height — collapsing the avatar to a
+  // zero-height dot and breaking the inner `<Image fill>` positioning.
+  // (The initials-fallback branch overrides with `flex`, so the bug
+  // only surfaced when `src` was set.)
+  const baseClasses = [
+    'relative inline-block overflow-hidden rounded-full align-middle',
+    className,
+  ]
     .filter(Boolean)
     .join(' ');
   const style: CSSProperties = { width: dimension, height: dimension };
@@ -49,7 +57,12 @@ export function Avatar({ src, name, size = 'md', className }: AvatarProps) {
     <span
       className={[
         baseClasses,
-        'flex items-center justify-center bg-[var(--color-button-secondary-bg)] font-bold uppercase text-[var(--color-primary)]',
+        // Solid dark navy bg + gold initials so the fallback reads on
+        // ANY parent — the prior 10%-yellow tint disappeared against
+        // the cream kudos card bg (`--color-kudos-card`). The dark
+        // navy here pairs with the gold text for high contrast on
+        // both light and dark surfaces.
+        'flex items-center justify-center bg-[var(--color-kudos-card-fg)] font-bold uppercase text-[var(--color-primary)]',
       ].join(' ')}
       style={style}
       role="img"

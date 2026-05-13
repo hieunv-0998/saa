@@ -88,7 +88,7 @@ export function SubmitFooter({ state, onCancel, onSubmit }: SubmitFooterProps) {
       <button
         type="button"
         onClick={onCancel}
-        className="flex items-center justify-center gap-2 rounded border border-[var(--color-kudos-input-border,#998C5F)] bg-[rgba(255,234,158,0.10)] px-10 py-4"
+        className="flex items-center justify-center gap-2 rounded border border-[var(--color-kudos-input-border,#998C5F)] bg-[rgba(255,234,158,0.10)] px-6 py-4 transition-colors duration-200 hover:bg-[rgba(255,234,158,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] md:px-10"
         data-testid="submit-footer-cancel"
       >
         <span className="text-base font-bold leading-6 text-[var(--color-kudos-card-fg)]">
@@ -110,7 +110,7 @@ export function SubmitFooter({ state, onCancel, onSubmit }: SubmitFooterProps) {
         disabled={disabled}
         aria-busy={isPending || undefined}
         className={[
-          'flex flex-1 items-center justify-center gap-2 rounded-lg p-4',
+          'flex flex-1 items-center justify-center gap-2 rounded-lg p-4 transition-opacity duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]',
           disabled
             ? 'cursor-not-allowed bg-[#FFEA9E] opacity-60'
             : 'cursor-pointer bg-[#FFEA9E] hover:opacity-90',

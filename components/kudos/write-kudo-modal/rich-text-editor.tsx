@@ -354,7 +354,7 @@ export function RichTextEditor({
       <div
         role="toolbar"
         aria-label={tToolbar('label')}
-        className="flex w-full items-center divide-x divide-[var(--color-kudos-input-border,#998C5F)] border-b border-[var(--color-kudos-input-border,#998C5F)]"
+        className="flex w-full flex-wrap items-center divide-x divide-[var(--color-kudos-input-border,#998C5F)] border-b border-[var(--color-kudos-input-border,#998C5F)]"
       >
         <ToolbarButton
           icon="bold"

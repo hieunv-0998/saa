@@ -22,15 +22,20 @@ function renderCarousel(count: number) {
 }
 
 describe('HighlightCarousel', () => {
-  it('renders the first slide and the indicator at 1/N', () => {
+  // Page-based navigation: pageCount = ceil(N / 3).
+  // 5 items → 2 pages; 3 items → 1 page; 2 items → 1 page; 7 items → 3 pages.
+
+  it('renders the first page and the indicator at 1/pageCount', () => {
+    // 5 items → ceil(5/3) = 2 pages; indicator should read "1 of 2"
     renderCarousel(5);
-    expect(screen.getByTestId('highlight-indicator')).toHaveTextContent('1 of 5');
+    expect(screen.getByTestId('highlight-indicator')).toHaveTextContent('1 of 2');
     expect(screen.getByText('Highlight 1')).toBeInTheDocument();
   });
 
-  it('disables Prev on first slide and Next on last slide', async () => {
+  it('disables Prev on first page and Next on last page', async () => {
     const user = userEvent.setup();
-    renderCarousel(3);
+    // 7 items → 3 pages
+    renderCarousel(7);
     expect(screen.getByTestId('highlight-prev')).toBeDisabled();
     await user.click(screen.getByTestId('highlight-next'));
     await user.click(screen.getByTestId('highlight-next'));
@@ -51,8 +56,17 @@ describe('HighlightCarousel', () => {
 
   it('advances on Next click and announces the live region', async () => {
     const user = userEvent.setup();
-    renderCarousel(2);
+    // 4 items → ceil(4/3) = 2 pages
+    renderCarousel(4);
     await user.click(screen.getByTestId('highlight-next'));
     expect(screen.getByTestId('highlight-indicator')).toHaveTextContent('2 of 2');
+  });
+
+  it('prev and next are disabled when there is only one page', () => {
+    // 3 items → 1 page → no navigation needed
+    renderCarousel(3);
+    expect(screen.getByTestId('highlight-prev')).toBeDisabled();
+    expect(screen.getByTestId('highlight-next')).toBeDisabled();
+    expect(screen.getByTestId('highlight-indicator')).toHaveTextContent('1 of 1');
   });
 });

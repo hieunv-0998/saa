@@ -14,7 +14,13 @@ import type {
   UserSummary,
 } from '@/types/kudos';
 import { getStarLevel } from '@/lib/kudos/star-levels';
-import { mockImageId, mockKudosId, mockUserId } from '@/lib/kudos/mock-ids';
+import {
+  mockDepartmentId,
+  mockHashtagId,
+  mockImageId,
+  mockKudosId,
+  mockUserId,
+} from '@/lib/kudos/mock-ids';
 
 /**
  * TEMPORARY mock data source for the Sun* Kudos board.
@@ -35,18 +41,26 @@ const SAMPLE_AVATARS = [
   null,
 ];
 
+// Departments — must be valid UUIDs because `filterParamsSchema.department`
+// validates them as `z.string().uuid()` (URL param round-trip).
 const SAMPLE_DEPARTMENTS = [
-  { id: 'dept-engineering', name: 'Engineering', slug: 'engineering', displayOrder: 20 },
-  { id: 'dept-design', name: 'Design', slug: 'design', displayOrder: 30 },
-  { id: 'dept-marketing', name: 'Marketing', slug: 'marketing', displayOrder: 10 },
-  { id: 'dept-product', name: 'Product', slug: 'product', displayOrder: 40 },
+  { id: mockDepartmentId(1), name: 'Engineering', slug: 'engineering', displayOrder: 20 },
+  { id: mockDepartmentId(2), name: 'Design', slug: 'design', displayOrder: 30 },
+  { id: mockDepartmentId(3), name: 'Marketing', slug: 'marketing', displayOrder: 10 },
+  { id: mockDepartmentId(4), name: 'Product', slug: 'product', displayOrder: 40 },
 ];
 
+// Hashtags — must be valid UUIDs because `kudosCreateSchema.hashtagIds`
+// is `z.array(z.string().uuid())`. Picking `tag-dedicated` etc. used to
+// trip a 400 invalid_payload "Invalid UUID" on POST /api/kudos.
+// Seeds 0/1/3/4 align with the same names' positions in HASHTAG_NAMES
+// (Dedicated/Inspiring/Creative/TeamPlayer) so sample kudos cards
+// reference the same hashtag ids the API actually returns.
 const SAMPLE_HASHTAGS = [
-  { id: 'tag-dedicated', name: '#Dedicated', slug: 'dedicated' },
-  { id: 'tag-inspiring', name: '#Inspiring', slug: 'inspiring' },
-  { id: 'tag-creative', name: '#Creative', slug: 'creative' },
-  { id: 'tag-team-player', name: '#TeamPlayer', slug: 'team-player' },
+  { id: mockHashtagId(0), name: '#Dedicated', slug: 'dedicated' },
+  { id: mockHashtagId(1), name: '#Inspiring', slug: 'inspiring' },
+  { id: mockHashtagId(3), name: '#Creative', slug: 'creative' },
+  { id: mockHashtagId(4), name: '#TeamPlayer', slug: 'team-player' },
 ];
 
 const SAMPLE_NAMES = [
@@ -129,25 +143,43 @@ function buildKudosCard(seed: number, viewerId: string | null): KudosCard {
   };
 }
 
+/**
+ * Cursor pagination — `cursor` is the start index into the deterministic
+ * mock stream encoded as a base-10 string. `null` (or empty) means
+ * "start from index 0". The returned `nextCursor` is the index of the
+ * first row NOT returned, or `null` when the stream is exhausted.
+ *
+ * NOTE: This mirrors the contract the real Supabase implementation will
+ * use (opaque token decoded server-side, never parsed by the client).
+ * When the migration lands, replace the index-string encoding with a
+ * base64 `(created_at, id)` keyset; the function signature stays the
+ * same.
+ */
 export function mockGetAllKudosPage({
-  page,
+  cursor,
   limit,
   viewerId,
 }: {
-  page: number;
+  cursor: string | null;
   limit: number;
   viewerId: string | null;
 }): PaginatedKudos {
   const total = TOTAL_MOCK_KUDOS;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
-  const clampedPage = Math.min(Math.max(1, page), totalPages);
-  const start = (clampedPage - 1) * limit;
+  const start = decodeCursor(cursor, total);
   const end = Math.min(start + limit, total);
   const items: KudosCard[] = [];
   for (let i = start; i < end; i++) {
     items.push(buildKudosCard(i, viewerId));
   }
-  return { items, page: clampedPage, limit, total, totalPages };
+  const nextCursor = end < total ? String(end) : null;
+  return { items, limit, nextCursor };
+}
+
+function decodeCursor(cursor: string | null, total: number): number {
+  if (cursor == null || cursor.length === 0) return 0;
+  const parsed = Number.parseInt(cursor, 10);
+  if (!Number.isFinite(parsed) || parsed < 0) return 0;
+  return Math.min(parsed, total);
 }
 
 // ---------------------------------------------------------------------------
@@ -200,7 +232,7 @@ const HASHTAG_NAMES = [
 
 export function mockGetHashtags(): Hashtag[] {
   return HASHTAG_NAMES.map((name, i) => ({
-    id: `tag-${i}`,
+    id: mockHashtagId(i),
     name,
     slug: name
       .replace(/^#/, '')
@@ -211,16 +243,16 @@ export function mockGetHashtags(): Hashtag[] {
 }
 
 const DEPARTMENT_FIXTURES: Department[] = [
-  { id: 'dept-marketing', name: 'Marketing', slug: 'marketing', displayOrder: 10 },
-  { id: 'dept-engineering', name: 'Engineering', slug: 'engineering', displayOrder: 20 },
-  { id: 'dept-design', name: 'Design', slug: 'design', displayOrder: 30 },
-  { id: 'dept-product', name: 'Product', slug: 'product', displayOrder: 40 },
-  { id: 'dept-hr', name: 'Human Resources', slug: 'human-resources', displayOrder: 50 },
-  { id: 'dept-finance', name: 'Finance', slug: 'finance', displayOrder: 60 },
-  { id: 'dept-sales', name: 'Sales', slug: 'sales', displayOrder: 70 },
-  { id: 'dept-cs', name: 'Customer Success', slug: 'customer-success', displayOrder: 80 },
-  { id: 'dept-qa', name: 'Quality Assurance', slug: 'quality-assurance', displayOrder: 90 },
-  { id: 'dept-ops', name: 'Operations', slug: 'operations', displayOrder: 100 },
+  { id: mockDepartmentId(3), name: 'Marketing', slug: 'marketing', displayOrder: 10 },
+  { id: mockDepartmentId(1), name: 'Engineering', slug: 'engineering', displayOrder: 20 },
+  { id: mockDepartmentId(2), name: 'Design', slug: 'design', displayOrder: 30 },
+  { id: mockDepartmentId(4), name: 'Product', slug: 'product', displayOrder: 40 },
+  { id: mockDepartmentId(5), name: 'Human Resources', slug: 'human-resources', displayOrder: 50 },
+  { id: mockDepartmentId(6), name: 'Finance', slug: 'finance', displayOrder: 60 },
+  { id: mockDepartmentId(7), name: 'Sales', slug: 'sales', displayOrder: 70 },
+  { id: mockDepartmentId(8), name: 'Customer Success', slug: 'customer-success', displayOrder: 80 },
+  { id: mockDepartmentId(9), name: 'Quality Assurance', slug: 'quality-assurance', displayOrder: 90 },
+  { id: mockDepartmentId(10), name: 'Operations', slug: 'operations', displayOrder: 100 },
 ];
 
 export function mockGetDepartments(): Department[] {

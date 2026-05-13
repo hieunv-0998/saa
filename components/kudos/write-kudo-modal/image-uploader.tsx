@@ -158,11 +158,11 @@ export function ImageUploader({
   };
 
   return (
-    <div className="flex w-full items-center gap-4" data-testid="image-uploader">
-      <span className="w-[146px] shrink-0 text-[22px] font-bold leading-7 text-[var(--color-kudos-card-fg)]">
+    <div className="flex w-full flex-col items-stretch gap-2 md:flex-row md:items-center md:gap-4" data-testid="image-uploader">
+      <span className="shrink-0 text-[22px] font-bold leading-7 text-[var(--color-kudos-card-fg)] md:w-[146px]">
         {t('imageLabel')}
       </span>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3 md:gap-4">
         {images.map((img) => (
           <Thumbnail
             key={img.id}

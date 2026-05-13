@@ -37,38 +37,39 @@ afterEach(() => {
 });
 
 describe('RecipientField — initial render', () => {
-  it('renders the label + required asterisk + chevron button', () => {
+  it('renders the label + required asterisk + chevron + trigger', () => {
     renderField();
-    // Two labels exist for accessibility — the visible outer one and
-    // the Combobox's sr-only one (so the input has a label association
-    // even when a wrapper is missing). Both carry the same text.
-    expect(screen.getAllByText('Recipient').length).toBeGreaterThanOrEqual(1);
-    // The required asterisk has an aria-label that's announced to AT.
+    expect(screen.getByText('Recipient')).toBeInTheDocument();
     expect(screen.getByLabelText('bắt buộc')).toBeInTheDocument();
-    expect(
-      screen.getByTestId('recipient-chevron'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('recipient-chevron')).toBeInTheDocument();
+    expect(screen.getByTestId('recipient-trigger')).toBeInTheDocument();
   });
 
-  it('uses the placeholder from the i18n bundle', () => {
+  it('shows the i18n placeholder text on the trigger when no recipient is picked', () => {
     renderField();
-    expect(
-      screen.getByPlaceholderText('Search'),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('recipient-trigger')).toHaveTextContent('Search');
+  });
+
+  it('shows the picked recipient label on the trigger when one is selected', () => {
+    renderField({ recipientId: SAMPLE.id, recipientLabel: SAMPLE.fullName });
+    expect(screen.getByTestId('recipient-trigger')).toHaveTextContent(
+      SAMPLE.fullName,
+    );
   });
 });
 
-describe('RecipientField — chevron click (resolved plan OQ-P1)', () => {
-  it('opens an empty listbox with "Type to search" hint when input is empty', async () => {
+describe('RecipientField — popover opens on trigger click', () => {
+  it('renders the inner search input and empty-hint on first open', async () => {
     const user = userEvent.setup();
     renderField();
-    await user.click(screen.getByTestId('recipient-chevron'));
-    // The Combobox renders the empty message inside the listbox.
-    expect(await screen.findByText('Type to search')).toBeInTheDocument();
+    await user.click(screen.getByTestId('recipient-trigger'));
+    expect(screen.getByTestId('recipient-popover')).toBeInTheDocument();
+    expect(screen.getByTestId('recipient-search')).toBeInTheDocument();
+    expect(screen.getByText('Type to search')).toBeInTheDocument();
   });
 });
 
-describe('RecipientField — typing triggers GET /api/users/search', () => {
+describe('RecipientField — typing inside the popover triggers fetch', () => {
   it('fires fetch after the debounce window with the trimmed query', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue({
@@ -79,18 +80,18 @@ describe('RecipientField — typing triggers GET /api/users/search', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     renderField();
-    await user.type(screen.getByPlaceholderText('Search'), 'Hiệp');
+    await user.click(screen.getByTestId('recipient-trigger'));
+    await user.type(screen.getByTestId('recipient-search'), 'Hiệp');
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalled();
     });
-    // The query should be `Hiệp` (no leading/trailing whitespace).
     const call = fetchMock.mock.calls[0][0] as string;
     expect(call).toContain('q=H');
     expect(call).toContain('/api/users/search');
   });
 
-  it('renders results from the API response', async () => {
+  it('renders results from the API response inside the popover', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
@@ -102,13 +103,12 @@ describe('RecipientField — typing triggers GET /api/users/search', () => {
     );
 
     renderField();
-    await user.type(screen.getByPlaceholderText('Search'), 'Hiệp');
-    expect(
-      await screen.findByText('Đỗ Hoàng Hiệp'),
-    ).toBeInTheDocument();
+    await user.click(screen.getByTestId('recipient-trigger'));
+    await user.type(screen.getByTestId('recipient-search'), 'Hiệp');
+    expect(await screen.findByText('Đỗ Hoàng Hiệp')).toBeInTheDocument();
   });
 
-  it('dispatches onSelect with the picked UserSummary', async () => {
+  it('dispatches onSelect with the picked UserSummary and closes the popover', async () => {
     const user = userEvent.setup();
     vi.stubGlobal(
       'fetch',
@@ -120,26 +120,40 @@ describe('RecipientField — typing triggers GET /api/users/search', () => {
     );
 
     const { onSelect } = renderField();
-    await user.type(screen.getByPlaceholderText('Search'), 'Hiệp');
+    await user.click(screen.getByTestId('recipient-trigger'));
+    await user.type(screen.getByTestId('recipient-search'), 'Hiệp');
     const row = await screen.findByText('Đỗ Hoàng Hiệp');
     await user.click(row);
 
     expect(onSelect).toHaveBeenCalledWith(SAMPLE);
+    // Popover should be closed after picking.
+    expect(screen.queryByTestId('recipient-popover')).toBeNull();
   });
 });
 
-describe('RecipientField — clearing the input', () => {
-  it('dispatches onSelect(null) when the user clears a picked recipient', async () => {
+describe('RecipientField — clearing the picked recipient', () => {
+  it('renders a clear button only when a recipient is picked', () => {
+    const { rerender } = renderField();
+    expect(screen.queryByTestId('recipient-clear')).toBeNull();
+    rerender(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
+        <RecipientField
+          recipientId={SAMPLE.id}
+          recipientLabel={SAMPLE.fullName}
+          onSelect={vi.fn()}
+        />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByTestId('recipient-clear')).toBeInTheDocument();
+  });
+
+  it('dispatches onSelect(null) when the clear button is clicked', async () => {
     const user = userEvent.setup();
     const { onSelect } = renderField({
       recipientId: SAMPLE.id,
       recipientLabel: SAMPLE.fullName,
     });
-    const input = screen.getByPlaceholderText('Search');
-    // The component mirrors the prop into its internal `query` so the
-    // input is rendering the picked label.
-    expect(input).toHaveValue(SAMPLE.fullName);
-    await user.clear(input);
+    await user.click(screen.getByTestId('recipient-clear'));
     expect(onSelect).toHaveBeenCalledWith(null);
   });
 });
@@ -147,9 +161,7 @@ describe('RecipientField — clearing the input', () => {
 describe('RecipientField — required error state', () => {
   it('renders the inline error when showRequiredError is true', () => {
     renderField({ showRequiredError: true });
-    expect(
-      screen.getByText('Required field'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Required field')).toBeInTheDocument();
   });
 
   it('does NOT render the error when a recipient is picked', () => {

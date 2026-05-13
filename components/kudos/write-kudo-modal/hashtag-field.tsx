@@ -122,8 +122,8 @@ export function HashtagField({
   const isInvalid = showRequiredError && hashtagIds.length === 0;
 
   return (
-    <div className="flex w-full items-start gap-4">
-      <div className="flex w-[146px] shrink-0 items-center gap-0.5 pt-3">
+    <div className="flex w-full flex-col items-stretch gap-2 md:flex-row md:items-start md:gap-4">
+      <div className="flex shrink-0 items-center gap-0.5 md:w-[146px] md:pt-3">
         <span className="text-[22px] font-bold leading-7 text-[var(--color-kudos-card-fg)]">
           {t('hashtagLabel')}
         </span>

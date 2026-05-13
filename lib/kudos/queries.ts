@@ -53,7 +53,7 @@ export async function getAllKudosPage(
 ): Promise<PaginatedKudos> {
   const { mockGetAllKudosPage } = await import('./mock-data');
   return mockGetAllKudosPage({
-    page: args.page,
+    cursor: args.cursor,
     limit: args.limit,
     viewerId: args.viewerId,
   });

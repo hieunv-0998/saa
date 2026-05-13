@@ -37,22 +37,24 @@ export function KudosCardImageStrip({
   return (
     <>
       <ul
-        className={['flex flex-wrap gap-2', className].filter(Boolean).join(' ')}
+        className={['flex flex-wrap gap-4', className].filter(Boolean).join(' ')}
       >
         {images.map((image, index) => (
           <li key={image.id}>
+            {/* Outer slot: 88×88, border #998C5F, border-radius 18px — per Figma 256:5177 */}
             <button
               type="button"
               onClick={() => setOpenIndex(index)}
               aria-label={`Open image ${index + 1} of ${images.length}`}
-              className="block overflow-hidden rounded transition-transform duration-150 ease-in-out hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+              className="flex h-[88px] w-[88px] items-center justify-center overflow-hidden rounded-[18px] border border-[#998C5F] bg-white transition-transform duration-150 ease-in-out hover:scale-[1.03] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
             >
+              {/* Inner image: border-radius 4px — per Figma 513:8436 */}
               <Image
                 src={image.url}
                 alt=""
                 width={THUMB_SIZE}
                 height={THUMB_SIZE}
-                className="block h-[88px] w-[88px] object-cover"
+                className="block h-[88px] w-[88px] rounded-[4px] object-cover"
               />
             </button>
           </li>

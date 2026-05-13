@@ -110,13 +110,10 @@ export function createPaginatedKudos(
 ): PaginatedKudos {
   const items = overrides.items ?? [createKudosCard()];
   const limit = overrides.limit ?? 20;
-  const total = overrides.total ?? items.length;
   return {
     items,
-    page: overrides.page ?? 1,
     limit,
-    total,
-    totalPages: overrides.totalPages ?? Math.max(1, Math.ceil(total / limit)),
+    nextCursor: overrides.nextCursor ?? null,
   };
 }
 

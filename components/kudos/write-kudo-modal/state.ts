@@ -41,6 +41,9 @@ export interface FormState {
   /** Display name to render in the picker — the API id is the
    *  canonical reference, but the input shows the label. */
   recipientLabel: string;
+  /** Free-text award title ("Danh hiệu") shown above the editor.
+   *  Currently UI-only — not threaded into the submit payload. */
+  awardTitle: string;
   /** Plain-text shadow of the editor for length-validation only. The
    *  full TipTap doc lives inside the editor instance and is read at
    *  submit time via `editor.storage.markdown.getMarkdown()`. */
@@ -63,6 +66,7 @@ export interface FormState {
 export const initialFormState: FormState = {
   recipientId: null,
   recipientLabel: '',
+  awardTitle: '',
   message: '',
   hashtagIds: [],
   images: [],
@@ -79,6 +83,7 @@ export const initialFormState: FormState = {
 
 export type FormAction =
   | { type: 'SET_RECIPIENT'; recipient: UserSummary | null }
+  | { type: 'SET_AWARD_TITLE'; awardTitle: string }
   | { type: 'UPDATE_EDITOR'; message: string }
   | { type: 'ADD_HASHTAG'; hashtagId: string }
   | { type: 'REMOVE_HASHTAG'; hashtagId: string }
@@ -102,6 +107,9 @@ export function formReducer(state: FormState, action: FormAction): FormState {
         recipientId: action.recipient?.id ?? null,
         recipientLabel: action.recipient?.fullName ?? '',
       };
+
+    case 'SET_AWARD_TITLE':
+      return { ...state, awardTitle: action.awardTitle };
 
     case 'UPDATE_EDITOR':
       return { ...state, message: action.message };

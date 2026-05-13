@@ -17,20 +17,20 @@ interface AllKudosFeedProps {
 type LoadMoreResponse = PaginatedKudos;
 
 async function fetchNextBatch({
-  page,
+  cursor,
   limit,
   hashtag,
   department,
   signal,
 }: {
-  page: number;
+  cursor: string;
   limit: number;
   hashtag: string | null;
   department: string | null;
   signal?: AbortSignal;
 }): Promise<LoadMoreResponse> {
   const params = serializeBoardUrlState({ hashtag, department });
-  params.set('page', String(page));
+  params.set('cursor', cursor);
   params.set('limit', String(limit));
   const response = await fetch(`/api/kudos?${params.toString()}`, {
     signal,
@@ -44,10 +44,14 @@ async function fetchNextBatch({
 
 /**
  * `C_All kudos` feed — renders the list of `KudosCard`s plus a manual
- * `Load more` button at the bottom. The button hides when every batch
- * has been loaded (`items.length >= total`). Per the revamped Q7 (spec,
- * 2026-05-12), the accumulator state lives in this component and is
- * NOT serialised to the URL.
+ * `Load more` button at the bottom. The button hides when the server
+ * reports the feed is exhausted (`nextCursor === null`). Per the
+ * revamped Q7 (spec, 2026-05-12), the accumulator state lives in this
+ * component and is NOT serialised to the URL.
+ *
+ * Pagination is cursor-based — each batch carries an opaque
+ * `nextCursor` that the client passes back on the next request. The
+ * client never parses the cursor.
  *
  * Filter changes are signalled by the parent re-mounting this component
  * via React `key={filterCacheKey(...)}` — that resets the accumulator
@@ -60,20 +64,19 @@ export function AllKudosFeed({ initial }: AllKudosFeedProps) {
   const { show } = useToast();
 
   const [items, setItems] = useState<KudosCardData[]>(initial.items);
-  const [page, setPage] = useState<number>(initial.page);
+  const [nextCursor, setNextCursor] = useState<string | null>(initial.nextCursor);
   const [isLoading, setIsLoading] = useState(false);
 
-  const total = initial.total;
   const limit = initial.limit;
-  const hasMore = items.length < total;
+  const hasMore = nextCursor !== null;
 
   const loadMore = useCallback(async () => {
-    if (isLoading || !hasMore) return;
+    if (isLoading || nextCursor === null) return;
     setIsLoading(true);
     const filter = parseBoardUrlState(params);
     try {
       const next = await fetchNextBatch({
-        page: page + 1,
+        cursor: nextCursor,
         limit,
         hashtag: filter.hashtag,
         department: filter.department,
@@ -84,14 +87,14 @@ export function AllKudosFeed({ initial }: AllKudosFeedProps) {
         const seen = new Set(prev.map((k) => k.id));
         return [...prev, ...next.items.filter((k) => !seen.has(k.id))];
       });
-      setPage(next.page);
+      setNextCursor(next.nextCursor);
     } catch (error) {
       console.error('[AllKudosFeed] load more failed', error);
       show(tFeed('loadFailed'), { tone: 'error' });
     } finally {
       setIsLoading(false);
     }
-  }, [hasMore, isLoading, limit, page, params, show, tFeed]);
+  }, [isLoading, limit, nextCursor, params, show, tFeed]);
 
   if (items.length === 0) {
     return (

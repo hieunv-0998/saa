@@ -71,11 +71,13 @@ export function FilterBar({ hashtags, departments }: FilterBarProps) {
     <div
       role="toolbar"
       aria-label={`${t('hashtag')} / ${t('department')}`}
-      className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end sm:gap-4"
+      className="flex flex-row items-center gap-2"
     >
-      <div className="min-w-[200px] flex-1">
+      {/* B.1.1_ButtonHashtag pill */}
+      <div className="relative">
         <Combobox<Hashtag>
           label={t('hashtag')}
+          ariaLabel={t('hashtag')}
           query={hashtagQuery}
           onQueryChange={setHashtagQuery}
           options={hashtagOptions}
@@ -90,12 +92,24 @@ export function FilterBar({ hashtags, departments }: FilterBarProps) {
           }}
           placeholder={t('hashtag')}
           emptyMessage={`— ${t('hashtag')} —`}
-          inputClassName="block h-10 w-full rounded-full border border-[var(--color-kudos-input-border)] bg-[var(--color-kudos-input-bg)] px-4 text-sm text-[var(--color-text-on-dark)] focus-visible:outline-none focus-visible:border-[var(--color-primary)]"
+          inputClassName="h-[56px] w-auto min-w-[120px] rounded-[4px] border border-[#998C5F] bg-[rgba(255,234,158,0.10)] py-4 pl-4 pr-10 font-[Montserrat] text-[16px] font-bold leading-[24px] tracking-[0.15px] text-[var(--color-text-on-dark)] placeholder:font-bold placeholder:text-[var(--color-text-on-dark)] focus-visible:outline-none focus-visible:border-[var(--color-primary)]"
         />
+        {/* Chevron-down icon */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-text-on-dark)]"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </span>
       </div>
-      <div className="min-w-[200px] flex-1">
+
+      {/* B.1.2_Button Phong ban pill */}
+      <div className="relative">
         <Combobox<Department>
           label={t('department')}
+          ariaLabel={t('department')}
           query={departmentQuery}
           onQueryChange={setDepartmentQuery}
           options={departmentOptions}
@@ -110,8 +124,17 @@ export function FilterBar({ hashtags, departments }: FilterBarProps) {
           }}
           placeholder={t('department')}
           emptyMessage={`— ${t('department')} —`}
-          inputClassName="block h-10 w-full rounded-full border border-[var(--color-kudos-input-border)] bg-[var(--color-kudos-input-bg)] px-4 text-sm text-[var(--color-text-on-dark)] focus-visible:outline-none focus-visible:border-[var(--color-primary)]"
+          inputClassName="h-[56px] w-auto min-w-[134px] rounded-[4px] border border-[#998C5F] bg-[rgba(255,234,158,0.10)] py-4 pl-4 pr-10 font-[Montserrat] text-[16px] font-bold leading-[24px] tracking-[0.15px] text-[var(--color-text-on-dark)] placeholder:font-bold placeholder:text-[var(--color-text-on-dark)] focus-visible:outline-none focus-visible:border-[var(--color-primary)]"
         />
+        {/* Chevron-down icon */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[var(--color-text-on-dark)]"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 9L12 15L18 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </span>
       </div>
     </div>
   );

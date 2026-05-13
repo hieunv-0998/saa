@@ -2,12 +2,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Avatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { KudosCardActions } from './kudos-card-actions';
 import { KudosCardImageStrip } from './kudos-card-image-strip';
 import { KudosMessage } from './kudos-message';
 import { formatKudosTimestamp } from '@/lib/kudos/format';
 import type { KudosCard as KudosCardData, UserSummary } from '@/types/kudos';
+import type { StarLevel } from '@/lib/kudos/star-levels';
 
 interface KudosCardProps {
   kudos: KudosCardData;
@@ -15,27 +15,79 @@ interface KudosCardProps {
 
 const MAX_HASHTAGS_VISIBLE = 5;
 
+/** Maps star level to the hero badge image filename in public/assets/sun-kudos/labels/. */
+const HERO_BADGE_SRC: Record<Exclude<StarLevel, 0>, string> = {
+  1: '/assets/sun-kudos/labels/new-hero.png',
+  2: '/assets/sun-kudos/labels/rising-hero.png',
+  3: '/assets/sun-kudos/labels/super-hero.png',
+};
+
+/** Hero badge label names for accessible alt text. */
+const HERO_BADGE_LABEL: Record<Exclude<StarLevel, 0>, string> = {
+  1: 'New Hero',
+  2: 'Rising Hero',
+  3: 'Super Hero',
+};
+
+/**
+ * Sender / recipient user block — C.3.1 / C.3.3 in Figma.
+ *
+ * Layout (column, centered):
+ *   - 64×64 circular avatar with white ring
+ *   - Name (16px bold, #00101a)
+ *   - Department name (14px bold, #999) + dot separator + hero badge image
+ *
+ * Dimensions per Figma: 235×123.
+ */
 function UserInfo({ user }: { user: UserSummary }) {
+  const heroSrc = user.starLevel > 0
+    ? HERO_BADGE_SRC[user.starLevel as Exclude<StarLevel, 0>]
+    : null;
+  const heroLabel = user.starLevel > 0
+    ? HERO_BADGE_LABEL[user.starLevel as Exclude<StarLevel, 0>]
+    : null;
+
   return (
     <Link
-      href={`/users/${user.id}`}
-      className="group inline-flex items-center gap-3 rounded p-1 transition-colors duration-150 ease-in-out hover:bg-[var(--color-button-secondary-bg)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+      href={user.anonymous ? '#' : `/users/${user.id}`}
+      className="group inline-flex w-[235px] flex-col items-center gap-[13px] rounded p-1 transition-colors duration-150 ease-in-out hover:bg-[var(--color-button-secondary-bg)]/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
     >
-      <Avatar src={user.avatarUrl} name={user.fullName} size="md" />
-      <span className="flex flex-col">
-        <span className="text-sm font-bold text-[var(--color-kudos-card-fg)] group-hover:underline">
+      {/* Avatar — 64×64 with white border ring */}
+      <span className="block h-16 w-16 flex-shrink-0 overflow-hidden rounded-full ring-[1.869px] ring-white">
+        <Avatar src={user.avatarUrl} name={user.fullName} size="lg" className="!rounded-none" />
+      </span>
+
+      {/* Name + badge row */}
+      <span className="flex w-full flex-col items-center gap-0.5">
+        <span className="w-full text-center text-base font-bold leading-6 tracking-[0.15px] text-[var(--color-kudos-card-fg)] group-hover:underline">
           {user.fullName}
         </span>
-        <span className="text-xs text-[var(--color-kudos-card-muted)]">
-          {user.department?.name ?? '—'}
+
+        {/* Department code + separator + hero badge */}
+        <span className="flex items-center justify-center gap-[10px]">
+          {user.department ? (
+            <span className="text-[14px] font-bold leading-5 tracking-[0.1px] text-[#999]">
+              {user.department.name}
+            </span>
+          ) : null}
+
+          {user.department && heroSrc ? (
+            <span
+              aria-hidden="true"
+              className="h-1 w-1 rounded-full bg-[#999] opacity-40"
+            />
+          ) : null}
+
+          {heroSrc && heroLabel ? (
+            <Image
+              src={heroSrc}
+              alt={heroLabel}
+              width={109}
+              height={19}
+              className="rounded-[48px] border-[0.5px] border-[#FFEA9E]"
+            />
+          ) : null}
         </span>
-        {user.starLevel > 0 ? (
-          <span className="mt-1 inline-flex">
-            <Badge variant="star" aria-label={`${user.starLevel} star tier`}>
-              {'★'.repeat(user.starLevel)}
-            </Badge>
-          </span>
-        ) : null}
       </span>
     </Link>
   );
@@ -56,11 +108,17 @@ export function KudosCard({ kudos }: KudosCardProps) {
   return (
     <article
       aria-label={`Kudos from ${kudos.sender.fullName} to ${kudos.recipient.fullName}`}
-      className="flex flex-col gap-4 rounded-[var(--radius-kudos-card,16px)] bg-[var(--color-kudos-card)] p-6 text-[var(--color-kudos-card-fg)] shadow-[0_4px_12px_rgba(0,0,0,0.18)]"
+      className="flex flex-col gap-4 rounded-[24px] bg-[var(--color-kudos-card)] pt-10 pr-10 pb-4 pl-10 text-[var(--color-kudos-card-fg)] shadow-[0_4px_12px_rgba(0,0,0,0.18)]"
     >
-      <header className="flex items-start justify-between gap-3">
+      {/* Sender / send icon / recipient — C.3.1, C.3.2, C.3.3 */}
+      <header className="flex items-start justify-between gap-6">
         <UserInfo user={kudos.sender} />
-        <div className="self-center pt-2" aria-hidden="true">
+
+        {/* C.3.2 — 32×32 paper-plane icon, vertically centered */}
+        <div
+          className="flex h-[123px] w-8 flex-shrink-0 items-center justify-center py-4"
+          aria-hidden="true"
+        >
           <Image
             src="/assets/sun-kudos/icons/send.svg"
             alt=""
@@ -68,24 +126,30 @@ export function KudosCard({ kudos }: KudosCardProps) {
             height={32}
           />
         </div>
+
         <UserInfo user={kudos.recipient} />
       </header>
 
+      {/* Gold separator — Rectangle 14 in Figma */}
+      <div className="h-px w-full bg-[#FFEA9E]" aria-hidden="true" />
+
+      {/* C.3.4_Time */}
       <time
         dateTime={kudos.createdAt}
-        className="text-xs uppercase tracking-wide text-[var(--color-kudos-card-muted)]"
+        className="text-base font-bold leading-6 tracking-[0.5px] text-[#999]"
       >
         {formatKudosTimestamp(kudos.createdAt)}
       </time>
 
+      {/* Message body — wrapped in a styled box matching Frame 425 */}
       <Link
         href={`/sun-kudos/${kudos.id}`}
-        className="block rounded text-[var(--color-kudos-card-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+        className="block rounded-[12px] border border-[#FFEA9E] bg-[rgba(255,234,158,0.40)] px-6 py-4 text-[var(--color-kudos-card-fg)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
         aria-label={tCard('viewDetails')}
       >
         <KudosMessage
           value={kudos.message}
-          className="text-base leading-relaxed line-clamp-5"
+          className="text-[20px] font-bold leading-8 line-clamp-5"
         />
       </Link>
 
@@ -96,30 +160,29 @@ export function KudosCard({ kudos }: KudosCardProps) {
         />
       ) : null}
 
+      {/* C.3.7 hashtag row — plain red bold text, like Figma */}
       {visibleHashtags.length > 0 ? (
-        <ul className="flex flex-wrap gap-2">
+        <p className="text-base font-bold leading-6 tracking-[0.5px] text-[#D4271D]">
           {visibleHashtags.map((tag) => (
-            <li key={tag.id}>
-              <Link
-                href={`/sun-kudos?hashtag=${encodeURIComponent(tag.id)}`}
-                className="inline-flex"
-              >
-                <Badge variant="hashtag" aria-label={`Filter by ${tag.name}`}>
-                  {tag.name}
-                </Badge>
-              </Link>
-            </li>
+            <Link
+              key={tag.id}
+              href={`/sun-kudos?hashtag=${encodeURIComponent(tag.id)}`}
+              className="mr-2 inline-block hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+              aria-label={`Filter by ${tag.name}`}
+            >
+              {tag.name}
+            </Link>
           ))}
           {overflowCount > 0 ? (
-            <li
-              aria-hidden="true"
-              className="self-center text-sm text-[var(--color-kudos-card-muted)]"
-            >
+            <span aria-hidden="true" className="text-[var(--color-kudos-card-muted)]">
               …
-            </li>
+            </span>
           ) : null}
-        </ul>
+        </p>
       ) : null}
+
+      {/* Gold separator — Rectangle 15 in Figma */}
+      <div className="h-px w-full bg-[#FFEA9E]" aria-hidden="true" />
 
       <KudosCardActions kudos={kudos} />
     </article>

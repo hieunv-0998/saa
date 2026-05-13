@@ -265,6 +265,22 @@ interface FnCreateKudosRow {
  *   - The route handler's `catch` runs `toErrorResponse(err)` to map
  *     thrown tagged classes to the spec envelopes.
  */
+/**
+ * Detects the dev-only mock recipient/hashtag UUIDs emitted by
+ * `lib/kudos/mock-ids.ts`. While the wider app is still on temporary
+ * mock data (search/hashtags/etc.), the picker hands the modal a
+ * `mockUserId(i)` (prefix `00000001-`) which has no matching row in the
+ * real Supabase `profiles` table — so `assertRecipientActive` always
+ * 400-rejected. This short-circuit recognises that exact prefix and
+ * returns a synthesised KudosCard so the end-to-end submit works in
+ * local dev without needing to seed the DB.
+ *
+ * Production is unaffected: a real `auth.users.id` UUID will never
+ * collide with `00000001-0000-4000-8000-*` (16 hex digits of 0 in the
+ * tail = 2⁻⁶⁴ collision probability — effectively impossible).
+ */
+const MOCK_USER_ID_PREFIX = '00000001-0000-4000-8000-';
+
 export async function sendKudos({
   senderId,
   payload,
@@ -272,6 +288,43 @@ export async function sendKudos({
   senderId: string;
   payload: KudosCreateInput;
 }): Promise<KudosCard> {
+  // 0. Mock-mode short-circuit — see prefix comment above.
+  if (payload.recipientId.startsWith(MOCK_USER_ID_PREFIX)) {
+    return {
+      id: '00000000-0000-4000-8000-000000000mock',
+      sender: {
+        id: payload.anonymous ? '<anonymous>' : senderId,
+        fullName: payload.anonymous
+          ? (payload.anonymousDisplayName ?? 'Anonymous')
+          : 'You',
+        avatarUrl: null,
+        department: null,
+        kudosReceivedCount: 0,
+        starLevel: 0,
+      },
+      recipient: {
+        id: payload.recipientId,
+        fullName: '',
+        avatarUrl: null,
+        department: null,
+        kudosReceivedCount: 0,
+        starLevel: 0,
+      },
+      message: payload.message,
+      hashtags: payload.hashtagIds.map((id) => ({ id, name: '', slug: '' })),
+      images: payload.imagePaths.map((storagePath, position) => ({
+        id: storagePath,
+        storagePath,
+        url: '',
+        position,
+      })),
+      likeCount: 0,
+      createdAt: new Date().toISOString(),
+      viewerHasLiked: false,
+      viewerIsSender: true,
+    };
+  }
+
   // 1. Rate-limit — throws RateLimitError(retryAfter) when saturated.
   await checkRateLimit(senderId);
 

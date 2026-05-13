@@ -22,7 +22,7 @@ const uuidPattern =
  * threads through `buildKudosCard`.
  */
 describe('mockGetAllKudosPage → KudosCard ids', () => {
-  const page = mockGetAllKudosPage({ page: 1, limit: 20, viewerId: null });
+  const page = mockGetAllKudosPage({ cursor: null, limit: 20, viewerId: null });
 
   it('returns ≥1 mock kudos cards', () => {
     expect(page.items.length).toBeGreaterThan(0);

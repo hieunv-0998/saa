@@ -1,5 +1,3 @@
-import Image from 'next/image';
-import { useTranslations } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { createClient } from '@/lib/supabase/server';
 import { getProfileRole } from '@/lib/auth/profile';
@@ -19,8 +17,7 @@ import {
 } from '@/lib/kudos/queries';
 import { KUDOS_PAGE_SIZE_DEFAULT } from '@/lib/kudos/validation';
 import { filterCacheKey } from '@/lib/kudos-board/url-state';
-import { ComposeCta } from '@/components/kudos/compose-cta';
-import { SearchSunnerCta } from '@/components/kudos/search-sunner-cta';
+import { KudosHero } from '@/components/kudos/kudos-hero';
 import { KudosBoardClient } from './kudos-board-client';
 import type { MyStats } from '@/types/kudos';
 
@@ -85,7 +82,7 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
     activity,
   ] = await Promise.all([
     getAllKudosPage({
-      page: 1,
+      cursor: null,
       limit: KUDOS_PAGE_SIZE_DEFAULT,
       hashtagId,
       departmentId,
@@ -111,25 +108,6 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-hidden">
-      {/* Background keyvisual (shared with awards/homepage chrome) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1392px] overflow-hidden"
-      >
-        <Image
-          src="/assets/sun-kudos/images/kv-background.png"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-top"
-        />
-        <div
-          className="absolute inset-x-0 top-0 h-[1480px]"
-          style={{ background: 'var(--gradient-cover-homepage)' }}
-        />
-      </div>
-
       <SiteHeader
         isAuthenticated={isAuthenticated}
         role={role}
@@ -139,7 +117,7 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
       <main
         id="main"
         className="
-          relative z-10 flex flex-1 flex-col items-center
+          relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center
           gap-16 px-6 py-16 sm:gap-24 sm:px-12 sm:py-24
           lg:gap-30 lg:px-36
         "
@@ -166,39 +144,6 @@ export default async function SunKudosPage({ searchParams }: SunKudosPageProps) 
       <SiteFooter nav={HOMEPAGE_FOOTER_NAV} />
       <FloatingWidget />
     </div>
-  );
-}
-
-// ---- Page-local components --------------------------------------------------
-
-function KudosHero() {
-  const t = useTranslations('kudosBoard');
-  return (
-    <header className="flex w-full max-w-3xl flex-col items-center gap-6 text-center">
-      <h1 className="text-2xl font-bold sm:text-3xl">
-        {t('heroTitle')}
-      </h1>
-      <Image
-        src="/assets/sun-kudos/logos/kudos-wordmark.svg"
-        alt={t('heroLogoAlt')}
-        width={593}
-        height={104}
-        priority
-        className="h-auto w-full max-w-[593px]"
-      />
-      {/*
-        Dual CTA row — `Button chuc nang` (2940:13448). Write Kudos pill on
-        the left (A.1), Search profile Sunner pill on the right (A.2).
-      */}
-      <div className="flex w-full max-w-2xl flex-col gap-3 sm:flex-row sm:gap-4">
-        <div className="flex-1">
-          <ComposeCta />
-        </div>
-        <div className="flex-1 sm:max-w-[280px]">
-          <SearchSunnerCta />
-        </div>
-      </div>
-    </header>
   );
 }
 

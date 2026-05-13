@@ -7,6 +7,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useFocusTrap } from '@/hooks/use-focus-trap';
 import { useWindowKey } from '@/hooks/use-window-key';
 
@@ -22,6 +23,10 @@ interface DialogProps {
   showCloseButton?: boolean;
   /** Optional extra className for the panel. */
   panelClassName?: string;
+  /** Override classes for the title `<h2>` (default: text-lg font-bold). */
+  titleClassName?: string;
+  /** Override classes for the header row wrapping title + close button. */
+  headerClassName?: string;
   /** Localised label for the close button (defaults to "Close"). */
   closeLabel?: string;
 }
@@ -39,6 +44,8 @@ export function Dialog({
   children,
   showCloseButton = true,
   panelClassName,
+  titleClassName,
+  headerClassName,
   closeLabel = 'Close',
 }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -58,28 +65,39 @@ export function Dialog({
   }, [open]);
 
   if (!open) return null;
+  if (typeof document === 'undefined') return null;
 
   const panelClasses = [
-    'relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[var(--radius-kudos-card,16px)] bg-[var(--color-bg)] p-6 shadow-2xl outline-none',
+    'relative w-full max-w-lg rounded-[var(--radius-kudos-card,16px)] bg-[var(--color-bg)] p-6 shadow-2xl outline-none',
     panelClassName,
   ]
     .filter(Boolean)
     .join(' ');
 
-  return (
+  const dialogContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--color-kudos-overlay-bg)] p-4"
+      className="fixed inset-0 z-50 overflow-y-auto bg-[var(--color-kudos-overlay-bg)]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
+      <div
+        className="flex min-h-full items-center justify-center p-4"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
+      >
       <div ref={panelRef} tabIndex={-1} className={panelClasses}>
-        <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-lg font-bold">
+        <div
+          className={
+            headerClassName ?? 'mb-4 flex items-start justify-between gap-4'
+          }
+        >
+          <h2 id={titleId} className={titleClassName ?? 'text-lg font-bold'}>
             {title}
           </h2>
           {showCloseButton ? (
@@ -100,8 +118,11 @@ export function Dialog({
         ) : null}
         {children}
       </div>
+      </div>
     </div>
   );
+
+  return createPortal(dialogContent, document.body);
 }
 
 export function DialogFooter({

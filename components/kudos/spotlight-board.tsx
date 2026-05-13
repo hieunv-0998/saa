@@ -48,34 +48,50 @@ export function KudosSpotlightBoard({ board, activity }: SpotlightBoardProps) {
   return (
     <section
       aria-labelledby="spotlight-heading"
-      className="flex flex-col gap-4 rounded-[var(--radius-kudos-card,16px)] bg-[var(--color-kudos-bg)] p-6"
+      className="flex flex-col bg-[#00101A]"
     >
-      <header className="flex flex-col items-center gap-1 text-center">
-        <span className="text-xs uppercase tracking-wide text-[var(--color-text-on-dark)]/70">
+      {/* B.6_Header Giải thưởng — caption + divider + title row */}
+      <header className="flex flex-col gap-0 px-0 pb-4">
+        {/* Caption: Montserrat 24px/32 bold, white */}
+        <span className="font-[Montserrat] text-[24px] font-bold leading-[32px] tracking-[0px] text-[var(--color-text-on-dark)]">
           {t('sections.spotlightCaption')}
         </span>
+
+        {/* Divider */}
+        <div className="my-2 h-px w-full bg-[#2E3940]" />
+
+        {/* Title row: title left only — kudos count is now inside the board panel */}
         <h2
           id="spotlight-heading"
-          className="text-2xl font-bold text-[var(--color-primary)]"
+          className="font-[Montserrat] text-[57px] font-bold leading-[64px] tracking-[-0.25px] text-[var(--color-primary)]"
         >
           {t('sections.spotlightTitle')}
         </h2>
       </header>
 
-      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* B.7_Spotlight board panel — border + rounded corners per Figma
+          (border-radius ≈47px, border 1px solid #998C5F).
+          The search input (B.7.3) and kudos counter (B.7.1) sit INSIDE
+          the board as absolute overlays at the top of the canvas. */}
+      <div className="relative mt-2 overflow-hidden rounded-[47px] border border-[#998C5F]">
+        {/* B.7.1_388 KUDOS — centered at panel top, overlaid on the canvas */}
         <div
           aria-live="polite"
-          className="text-3xl font-bold text-[var(--color-primary)] tabular-nums"
+          className="pointer-events-none absolute inset-x-0 top-4 z-10 flex justify-center"
           data-testid="spotlight-total"
         >
-          {tSpotlight('totalLabel', { count: board.totalKudos })}
+          <span className="font-[Montserrat] text-[36px] font-bold leading-[44px] tracking-[0px] text-white tabular-nums">
+            {tSpotlight('totalLabel', { count: board.totalKudos })}
+          </span>
         </div>
-        <div className="w-full sm:max-w-xs">
+
+        {/* B.7.3_Tìm kiếm sunner — top-left inside the board */}
+        <div className="absolute left-6 top-6 z-10 w-[219px]">
           <SpotlightSearch onQueryChange={setFilterQuery} />
         </div>
-      </div>
 
-      <SpotlightPanZoom nodes={board.nodes} filterQuery={filterQuery} />
+        <SpotlightPanZoom nodes={board.nodes} filterQuery={filterQuery} />
+      </div>
 
       <ActivityTicker rows={activity} />
     </section>
