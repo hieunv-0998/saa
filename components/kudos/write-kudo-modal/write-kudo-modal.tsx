@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
 import type { KudosCreateInput } from '@/lib/kudos/validation';
 import { AnonymousToggle } from './anonymous-toggle';
+import { AwardTitleField } from './award-title-field';
 import { HashtagField } from './hashtag-field';
 import { ImageUploader } from './image-uploader';
 import { RecipientField } from './recipient-field';
@@ -207,12 +208,14 @@ export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
       open={open}
       onClose={handleCancel}
       title={t('title')}
-      panelClassName="w-[752px] max-w-[95vw] bg-[var(--color-kudos-card)] rounded-3xl p-10"
+      panelClassName="!w-[752px] !max-w-[95vw] bg-[var(--color-kudos-card)] !rounded-3xl !p-4 sm:!p-6 md:!p-10"
+      titleClassName="block w-full text-center text-2xl leading-8 md:text-[32px] md:leading-10 font-bold text-[var(--color-kudos-card-fg)]"
+      headerClassName="mb-0"
       closeLabel={t('cancel')}
       showCloseButton={false}
     >
       <div
-        className="flex flex-col gap-8"
+        className="flex flex-col gap-6 pt-4 md:gap-8 md:pt-8"
         data-testid="write-kudo-modal"
         data-cooldown-seconds={cooldownSecondsRemaining(state)}
       >
@@ -223,6 +226,14 @@ export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
             dispatch({ type: 'SET_RECIPIENT', recipient })
           }
           showRequiredError={showRequiredErrors}
+        />
+
+        <AwardTitleField
+          value={state.awardTitle}
+          onChange={(awardTitle) =>
+            dispatch({ type: 'SET_AWARD_TITLE', awardTitle })
+          }
+          disabled={state.submitStatus === 'pending'}
         />
 
         <div className="flex w-full flex-col gap-1">
