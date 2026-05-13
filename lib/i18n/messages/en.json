@@ -187,6 +187,10 @@
       "totalLabel": "{count} KUDOS",
       "panZoomAria": "Toggle pan and zoom mode",
       "panZoomTooltip": "Pan / Zoom",
+      "zoomInAria": "Zoom in on the spotlight board",
+      "zoomInTooltip": "Zoom in",
+      "zoomOutAria": "Zoom out on the spotlight board",
+      "zoomOutTooltip": "Zoom out",
       "tickerAria": "Recent Kudos activity",
       "tickerRow": "{time} {name} received a new Kudos",
       "emptyState": "No Kudos yet."

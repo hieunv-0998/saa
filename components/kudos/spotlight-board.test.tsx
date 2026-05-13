@@ -41,7 +41,8 @@ describe('KudosSpotlightBoard', () => {
     expect(screen.getByTestId('spotlight-node-u1')).toHaveTextContent(
       'Đỗ Hoàng Hiệp',
     );
-    expect(screen.getByTestId('spotlight-mode-toggle')).toBeInTheDocument();
+    expect(screen.getByTestId('spotlight-zoom-in')).toBeInTheDocument();
+    expect(screen.getByTestId('spotlight-zoom-out')).toBeInTheDocument();
     expect(screen.getByTestId('activity-ticker')).toBeInTheDocument();
   });
 

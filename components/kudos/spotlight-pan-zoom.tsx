@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-import { usePanZoom, type PanZoomMode } from '@/lib/kudos/use-pan-zoom';
+import { usePanZoom } from '@/lib/kudos/use-pan-zoom';
 import type { SpotlightNode, UserSpotlightDetail } from '@/types/kudos';
 
 interface SpotlightPanZoomProps {
@@ -32,10 +32,22 @@ const VARIANT_FONT_SIZE: Record<SpotlightNode['variant'], number> = {
  * here: matching nodes get a yellow primary fill + bold; non-matching
  * nodes drop to 30 % opacity. NO API call.
  */
+// Discrete zoom step for the +/- buttons. Roughly +20% / -20% per click,
+// clamped by usePanZoom's [0.4, 3] range.
+const ZOOM_STEP = 0.2;
+
 export function SpotlightPanZoom({ nodes, filterQuery }: SpotlightPanZoomProps) {
   const t = useTranslations('kudosBoard.spotlight');
   const router = useRouter();
-  const { state, transform, bind, toggleMode } = usePanZoom();
+  const { transform, bind, zoomBy } = usePanZoom();
+  // Strip onWheel from the bound handlers — scroll-wheel zoom is now
+  // replaced by explicit +/- buttons (see render below). Keep pointer
+  // pan behavior intact.
+  const panBind = {
+    onPointerDown: bind.onPointerDown,
+    onPointerMove: bind.onPointerMove,
+    onPointerUp: bind.onPointerUp,
+  };
   const [hoveredUserId, setHoveredUserId] = useState<string | null>(null);
   const [hoverDetail, setHoverDetail] = useState<UserSpotlightDetail | null>(
     null,
@@ -63,6 +75,35 @@ export function SpotlightPanZoom({ nodes, filterQuery }: SpotlightPanZoomProps) 
     }
     return matches;
   }, [filterQuery, nodes]);
+
+  // Network constellation edges — for each node, connect to its 2
+  // nearest neighbors. Renders as thin low-opacity gold lines BEHIND
+  // the names, giving the board a sparse-network feel without
+  // overpowering the typography. O(N²) precompute; memoized so it only
+  // runs when the node set changes.
+  const edges = useMemo(() => {
+    const NEIGHBORS_PER_NODE = 2;
+    const seen = new Set<string>();
+    const out: Array<{ key: string; x1: number; y1: number; x2: number; y2: number }> = [];
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      const distances = nodes
+        .map((b, j) => ({
+          j,
+          d: i === j ? Infinity : Math.hypot(b.x - a.x, b.y - a.y),
+        }))
+        .sort((p, q) => p.d - q.d)
+        .slice(0, NEIGHBORS_PER_NODE);
+      for (const { j } of distances) {
+        const key = i < j ? `${i}-${j}` : `${j}-${i}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const b = nodes[j];
+        out.push({ key, x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      }
+    }
+    return out;
+  }, [nodes]);
 
   const handleEnter = (node: SpotlightNode) => {
     setHoveredUserId(node.userId);
@@ -101,30 +142,42 @@ export function SpotlightPanZoom({ nodes, filterQuery }: SpotlightPanZoomProps) 
     router.push(`/users/${node.userId}`);
   };
 
-  const otherMode: PanZoomMode = state.mode === 'pan' ? 'zoom' : 'pan';
-
   return (
     <div className="relative">
-      <div className="absolute right-2 top-2 z-10">
+      {/* Explicit zoom controls — replaces the prior pan/zoom mode
+          toggle + scroll-wheel zoom. Stacked vertically; "+" on top
+          for natural reading order. */}
+      <div className="absolute right-6 top-6 z-10 flex flex-col gap-2">
         <Button
           variant="secondary"
           size="sm"
           type="button"
-          onClick={toggleMode}
-          aria-label={t('panZoomAria')}
-          title={`${t('panZoomTooltip')} (${otherMode})`}
-          data-testid="spotlight-mode-toggle"
+          onClick={() => zoomBy(ZOOM_STEP)}
+          aria-label={t('zoomInAria')}
+          title={t('zoomInTooltip')}
+          data-testid="spotlight-zoom-in"
         >
-          {state.mode === 'pan' ? '✥' : '⊙'}
+          <span aria-hidden="true" className="text-lg leading-none">+</span>
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          type="button"
+          onClick={() => zoomBy(-ZOOM_STEP)}
+          aria-label={t('zoomOutAria')}
+          title={t('zoomOutTooltip')}
+          data-testid="spotlight-zoom-out"
+        >
+          <span aria-hidden="true" className="text-lg leading-none">−</span>
         </Button>
       </div>
       <div
-        className="relative h-[420px] w-full overflow-hidden rounded bg-[var(--color-kudos-overlay-bg)] touch-none"
+        className="relative h-[548px] w-full overflow-hidden touch-none bg-[rgba(0,16,26,0.95)]"
         data-testid="spotlight-canvas"
-        {...bind}
+        {...panBind}
       >
         <svg
-          viewBox="-400 -240 800 480"
+          viewBox="-390 -220 780 500"
           preserveAspectRatio="xMidYMid meet"
           className="block h-full w-full"
         >
@@ -134,6 +187,33 @@ export function SpotlightPanZoom({ nodes, filterQuery }: SpotlightPanZoomProps) 
               transformOrigin: '0 0',
             }}
           >
+            {/* Network connection lines — rendered first so they paint
+                BEHIND the name labels. */}
+            {edges.map((e) => (
+              <line
+                key={e.key}
+                x1={e.x1}
+                y1={e.y1}
+                x2={e.x2}
+                y2={e.y2}
+                stroke="var(--color-primary)"
+                strokeWidth={0.4}
+                opacity={0.15}
+                pointerEvents="none"
+              />
+            ))}
+            {/* Node anchor dots — small gold circles behind each name. */}
+            {nodes.map((node) => (
+              <circle
+                key={`${node.userId}-dot`}
+                cx={node.x}
+                cy={node.y - 2}
+                r={1.5}
+                fill="var(--color-primary)"
+                opacity={0.4}
+                pointerEvents="none"
+              />
+            ))}
             {nodes.map((node) => {
               const isMatch = matchSet === null || matchSet.has(node.userId);
               return (

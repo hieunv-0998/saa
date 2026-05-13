@@ -114,12 +114,13 @@ export function KudosCardActions({
   return (
     <div
       className={[
-        'flex items-center justify-between gap-3 border-t border-[var(--color-kudos-card-muted)]/15 pt-3',
+        'flex items-center justify-between gap-6',
         className,
       ]
         .filter(Boolean)
         .join(' ')}
     >
+      {/* C.4.1_Hearts — heart icon 32×32 + count 24px bold */}
       <button
         type="button"
         onClick={handleHeartClick}
@@ -130,7 +131,7 @@ export function KudosCardActions({
         title={isSender ? tCard('ownKudosTooltip') : undefined}
         data-testid="kudos-card-like-button"
         className={[
-          'inline-flex items-center gap-2 rounded px-2 py-1 text-base font-bold transition-colors duration-150 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]',
+          'inline-flex items-center gap-1 rounded transition-colors duration-150 ease-in-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]',
           isSender || isToggling
             ? 'cursor-not-allowed opacity-60'
             : 'cursor-pointer hover:bg-[var(--color-button-secondary-bg)]',
@@ -139,31 +140,33 @@ export function KudosCardActions({
             : 'text-[var(--color-kudos-heart-inactive)]',
         ].join(' ')}
       >
+        <span aria-hidden="true" className="text-2xl font-bold leading-8 tabular-nums text-[var(--color-kudos-card-fg)]">
+          {count}
+        </span>
         <Image
           src="/assets/sun-kudos/icons/heart.svg"
           alt=""
-          width={24}
-          height={24}
+          width={32}
+          height={32}
           className={liked ? '' : 'opacity-70'}
         />
-        <span aria-hidden="true" className="tabular-nums">
-          {count}
-        </span>
         <span className="sr-only">{tCard('likeCountAria', { count })}</span>
       </button>
+
+      {/* C.4.2_Copy link button — 145×56 pill, link icon 24×24 */}
       <button
         type="button"
         onClick={handleCopyClick}
         aria-label={tCard('copyLink')}
-        className="inline-flex items-center gap-2 rounded px-3 py-1.5 text-sm font-bold text-[var(--color-kudos-card-fg)] transition-colors duration-150 ease-in-out hover:bg-[var(--color-button-secondary-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+        className="inline-flex h-14 w-[145px] flex-shrink-0 items-center gap-1 rounded px-4 text-base font-bold leading-6 tracking-[0.15px] text-[var(--color-kudos-card-fg)] transition-colors duration-150 ease-in-out hover:bg-[var(--color-button-secondary-bg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
       >
+        <span aria-hidden="true">{tCard('copyLink')}</span>
         <Image
           src="/assets/sun-kudos/icons/copy-link.svg"
           alt=""
-          width={20}
-          height={20}
+          width={24}
+          height={24}
         />
-        <span aria-hidden="true">{tCard('copyLink')}</span>
       </button>
       {/*
         Surface "View details" copy for the screen reader on Highlight

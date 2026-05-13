@@ -1,14 +1,10 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 
 interface SecretBoxButtonProps {
-  /** Visual variant for the button. Inside the sidebar we use `primary`. */
-  variant?: 'primary' | 'secondary';
   /**
    * Optional pre-built body for the Secret Box dialog. The full Secret Box
    * dialog UX (frames `J3-4YFIpMM` / `K-LuEblC08` / `SOzErYSp_S`) is a
@@ -24,32 +20,44 @@ interface SecretBoxButtonProps {
  * placeholder Dialog confirming the action so the trigger has a visible
  * effect. POST to `/api/secret-boxes/next` will be added when the secret
  * box service is implemented in Phase 14.
+ *
+ * Figma spec (node 2940:13497):
+ *   374×60, border-radius 8px, bg #FFEA9E, flex-row center, gap 8px,
+ *   padding 16px. Text: Montserrat 22px/28 bold, color #00100A.
+ *   Icon: 24×24 MM_MEDIA_Open Gift (left of text).
  */
-export function SecretBoxButton({
-  variant = 'primary',
-  children,
-}: SecretBoxButtonProps) {
+export function SecretBoxButton({ children }: SecretBoxButtonProps) {
   const t = useTranslations('kudosBoard.stats');
   const [open, setOpen] = useState(false);
 
   return (
     <>
-      <Button
-        variant={variant}
-        size="md"
+      <button
         type="button"
         onClick={() => setOpen(true)}
         data-testid="secret-box-button"
-        className="w-full"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#FFEA9E] px-4 py-4 font-['Montserrat'] text-[22px] font-bold leading-7 text-[#00100A] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FFEA9E]"
+        style={{ minHeight: '60px' }}
       >
-        <Image
-          src="/assets/sun-kudos/icons/copy-link.svg"
-          alt=""
-          width={20}
-          height={20}
-        />
+        {/* 24×24 gift icon placeholder — MM_MEDIA_Open Gift */}
+        <svg
+          aria-hidden="true"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M20 12v10H4V12M22 7H2v5h20V7zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"
+            stroke="#00100A"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
         <span>{t('openGift')}</span>
-      </Button>
+      </button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}

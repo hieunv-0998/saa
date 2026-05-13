@@ -187,6 +187,10 @@
       "totalLabel": "{count} KUDOS",
       "panZoomAria": "Bật/tắt chế độ pan/zoom",
       "panZoomTooltip": "Pan / Zoom",
+      "zoomInAria": "Phóng to bảng",
+      "zoomInTooltip": "Phóng to",
+      "zoomOutAria": "Thu nhỏ bảng",
+      "zoomOutTooltip": "Thu nhỏ",
       "tickerAria": "Hoạt động Kudos gần đây",
       "tickerRow": "{time} {name} đã nhận được một Kudos mới",
       "emptyState": "Hiện tại chưa có Kudos nào."

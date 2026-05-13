@@ -56,6 +56,10 @@ export interface PanZoomApi {
   setMode: (mode: PanZoomMode) => void;
   toggleMode: () => void;
   reset: () => void;
+  /** Button-driven zoom — scales by `delta` around the canvas origin
+   *  (i.e. the center of the SVG viewBox). Use positive deltas for
+   *  zoom-in, negative for zoom-out. Result is clamped to [0.4, 3]. */
+  zoomBy: (delta: number) => void;
   /** Pointer handlers — spread onto the surface element. */
   bind: {
     onPointerDown: (event: React.PointerEvent<HTMLElement>) => void;
@@ -162,6 +166,10 @@ export function usePanZoom(): PanZoomApi {
     [state.mode],
   );
   const reset = useCallback(() => dispatch({ type: 'reset' }), []);
+  const zoomBy = useCallback(
+    (delta: number) => dispatch({ type: 'zoom', delta, cx: 0, cy: 0 }),
+    [],
+  );
 
   return {
     state,
@@ -169,6 +177,7 @@ export function usePanZoom(): PanZoomApi {
     setMode,
     toggleMode,
     reset,
+    zoomBy,
     bind: { onPointerDown, onPointerMove, onPointerUp, onWheel },
   };
 }
