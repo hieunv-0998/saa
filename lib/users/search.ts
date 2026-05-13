@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { getStarLevel } from '@/lib/kudos/star-levels';
-import { mockUserId } from '@/lib/kudos/mock-ids';
+import { mockDepartmentId, mockUserId } from '@/lib/kudos/mock-ids';
 import type { UserSummary } from '@/types/kudos';
 
 /**
@@ -60,11 +60,15 @@ const MOCK_ROSTER = [
   'Phạm Văn Đức',
 ];
 
+// Match the department UUID seeds used in lib/kudos/mock-data.ts so
+// that a UserSummary's `department.id` from search matches the same
+// `id` returned by `mockGetDepartments`. UUID-shaped to satisfy
+// `filterParamsSchema.department` and the wider API contract.
 const MOCK_DEPARTMENTS = [
-  { id: 'dept-engineering', name: 'Engineering', slug: 'engineering', displayOrder: 20 },
-  { id: 'dept-design', name: 'Design', slug: 'design', displayOrder: 30 },
-  { id: 'dept-marketing', name: 'Marketing', slug: 'marketing', displayOrder: 10 },
-  { id: 'dept-product', name: 'Product', slug: 'product', displayOrder: 40 },
+  { id: mockDepartmentId(1), name: 'Engineering', slug: 'engineering', displayOrder: 20 },
+  { id: mockDepartmentId(2), name: 'Design', slug: 'design', displayOrder: 30 },
+  { id: mockDepartmentId(3), name: 'Marketing', slug: 'marketing', displayOrder: 10 },
+  { id: mockDepartmentId(4), name: 'Product', slug: 'product', displayOrder: 40 },
 ];
 
 const MOCK_AVATARS = [

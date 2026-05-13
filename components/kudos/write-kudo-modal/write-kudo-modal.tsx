@@ -123,11 +123,14 @@ export function WriteKudoModal({ open, onClose }: WriteKudoModalProps) {
       switch (err.code) {
         case 'recipient_unknown':
           // Spec edge 25k — the recipient picked at compose time has
-          // been deactivated since. Clear the recipient + force the
-          // inline required-error on so the user is nudged back to the
-          // Recipient field.
+          // been deactivated since. Clear the recipient so the user
+          // re-picks. We DO NOT set `showRequiredErrors` here because
+          // that surfaces the generic "Không được để trống" inline
+          // error, which is misleading: the user *did* fill the field,
+          // the server just rejected their pick. The toast below
+          // ("Người nhận không khả dụng, vui lòng chọn lại") explains
+          // the actual reason.
           dispatch({ type: 'SET_RECIPIENT', recipient: null });
-          setShowRequiredErrors(true);
           show(tErrors('recipientUnknown'), { tone });
           break;
         case 'mention_unknown':
