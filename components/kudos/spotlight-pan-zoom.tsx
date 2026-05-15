@@ -14,10 +14,15 @@ interface SpotlightPanZoomProps {
 }
 
 const HOVER_DELAY_MS = 300;
+// Figma B.7_Spotlight text nodes are Bold Montserrat at ~6.66–7.93px
+// (e.g. node 2940:14186: 6.656px, node 2995:15945: 7.937px). The SVG
+// uses viewBox units; with the current viewBox -390 -220 780 500 fitted
+// into the ~1140×548 panel, the meet-scale is ~1.10, so 6–8 viewBox
+// units render at ~6.6–8.8 actual px — matching Figma directly.
 const VARIANT_FONT_SIZE: Record<SpotlightNode['variant'], number> = {
-  sm: 12,
-  md: 16,
-  lg: 22,
+  sm: 6,
+  md: 7,
+  lg: 8,
 };
 
 /**
@@ -143,11 +148,12 @@ export function SpotlightPanZoom({ nodes, filterQuery }: SpotlightPanZoomProps) 
   };
 
   return (
-    <div className="relative">
-      {/* Explicit zoom controls — replaces the prior pan/zoom mode
-          toggle + scroll-wheel zoom. Stacked vertically; "+" on top
-          for natural reading order. */}
-      <div className="absolute right-6 top-6 z-10 flex flex-col gap-2">
+    <div className="relative h-full w-full">
+      {/* Pan/zoom controls — Figma B.7.2_Pan zoom marker sits at the
+          bottom-right corner of the panel (~30×30 area). Buttons kept
+          small + unobtrusive so they don't clutter the Figma layout
+          while preserving accessibility. */}
+      <div className="absolute bottom-6 right-6 z-20 flex flex-col gap-2">
         <Button
           variant="secondary"
           size="sm"
@@ -156,8 +162,9 @@ export function SpotlightPanZoom({ nodes, filterQuery }: SpotlightPanZoomProps) 
           aria-label={t('zoomInAria')}
           title={t('zoomInTooltip')}
           data-testid="spotlight-zoom-in"
+          className="h-8 w-8 p-0 opacity-70 hover:opacity-100"
         >
-          <span aria-hidden="true" className="text-lg leading-none">+</span>
+          <span aria-hidden="true" className="text-base leading-none">+</span>
         </Button>
         <Button
           variant="secondary"
@@ -167,12 +174,13 @@ export function SpotlightPanZoom({ nodes, filterQuery }: SpotlightPanZoomProps) 
           aria-label={t('zoomOutAria')}
           title={t('zoomOutTooltip')}
           data-testid="spotlight-zoom-out"
+          className="h-8 w-8 p-0 opacity-70 hover:opacity-100"
         >
-          <span aria-hidden="true" className="text-lg leading-none">−</span>
+          <span aria-hidden="true" className="text-base leading-none">−</span>
         </Button>
       </div>
       <div
-        className="relative h-[548px] w-full overflow-hidden touch-none bg-[rgba(0,16,26,0.95)]"
+        className="relative h-full w-full overflow-hidden touch-none bg-transparent"
         data-testid="spotlight-canvas"
         {...panBind}
       >

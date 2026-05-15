@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ActivityTicker } from './activity-ticker';
 import { SpotlightPanZoom } from './spotlight-pan-zoom';
+import { SpotlightParticles } from './spotlight-particles';
 import { SpotlightSearch } from './spotlight-search';
 import type { ActivityRow, SpotlightBoard } from '@/types/kudos';
 
@@ -69,15 +70,41 @@ export function KudosSpotlightBoard({ board, activity }: SpotlightBoardProps) {
         </h2>
       </header>
 
-      {/* B.7_Spotlight board panel — border + rounded corners per Figma
-          (border-radius ≈47px, border 1px solid #998C5F).
-          The search input (B.7.3) and kudos counter (B.7.1) sit INSIDE
-          the board as absolute overlays at the top of the canvas. */}
-      <div className="relative mt-2 overflow-hidden rounded-[47px] border border-[#998C5F]">
+      {/* B.7_Spotlight board panel — Figma node 2940:14174.
+          Dimensions: 1157×548, border 1px solid #998C5F, radius 47.14px.
+          Composition layers (bottom → top):
+            1. Root Further logotype texture (node 2940:14173) covering the panel
+            2. 70% black gradient overlay darkening the logotype
+            3. Content: 388 KUDOS title, search, pan-zoom canvas, activity ticker */}
+      <div className="relative mt-2 h-[548px] overflow-hidden rounded-[47.14px] border border-[#998C5F]">
+        {/* Background: spotlight texture (kv-style swoosh, mirrored so
+            the colorful waves anchor on the LEFT to match the Figma
+            spotlight layer 2940:14181 "image 25" composition). */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[url('/assets/sun-kudos/images/spotlight-bg.png')] bg-cover bg-left bg-no-repeat"
+        />
+        {/* 70% black gradient overlay per Figma 2940:14173 style */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-black/70"
+        />
+
+        {/* Animated particle layer (tsparticles, Lifespan options) —
+            ambient twinkle + faint constellation links behind the names.
+            Decorative; pointer-events disabled so it never intercepts
+            the pan/zoom canvas. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[5]"
+        >
+          <SpotlightParticles />
+        </div>
+
         {/* B.7.1_388 KUDOS — centered at panel top, overlaid on the canvas */}
         <div
           aria-live="polite"
-          className="pointer-events-none absolute inset-x-0 top-4 z-10 flex justify-center"
+          className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center"
           data-testid="spotlight-total"
         >
           <span className="font-[Montserrat] text-[36px] font-bold leading-[44px] tracking-[0px] text-white tabular-nums">
@@ -86,14 +113,26 @@ export function KudosSpotlightBoard({ board, activity }: SpotlightBoardProps) {
         </div>
 
         {/* B.7.3_Tìm kiếm sunner — top-left inside the board */}
-        <div className="absolute left-6 top-6 z-10 w-[219px]">
+        <div className="absolute left-6 top-6 z-20 w-[219px]">
           <SpotlightSearch onQueryChange={setFilterQuery} />
         </div>
 
-        <SpotlightPanZoom nodes={board.nodes} filterQuery={filterQuery} />
-      </div>
+        {/* Pan/zoom canvas — fills the panel; transparent so background shows */}
+        <div className="absolute inset-0 z-10">
+          <SpotlightPanZoom nodes={board.nodes} filterQuery={filterQuery} />
+        </div>
 
-      <ActivityTicker rows={activity} />
+        {/* Activity ticker — Figma places the ticker rows INSIDE the panel
+            at the bottom (TEXT nodes 3004:* are children of B.7_Spotlight).
+            Bottom-left overlay; right edge stops before the zoom buttons
+            (bottom-6 right-6, ~32px wide) so the ticker neither visually
+            covers nor click-traps them. `pointer-events-none` is defensive:
+            the ticker has no interactive elements, and screen-reader
+            access is not affected by pointer-events. */}
+        <div className="pointer-events-none absolute bottom-4 left-6 right-20 z-20">
+          <ActivityTicker rows={activity} />
+        </div>
+      </div>
     </section>
   );
 }
